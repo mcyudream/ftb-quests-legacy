@@ -244,6 +244,8 @@ public class FTBQuestsEventHandler
 	@SubscribeEvent
 	public static void onFileCacheClear(ClearFileCacheEvent event)
 	{
+		// Singleplayer posts client and server events to the same bus.
+		if (event.getFile().isClient()) return;
 		killTasks = null;
 		autoSubmitTasks = null;
 		interactionTasks = null;

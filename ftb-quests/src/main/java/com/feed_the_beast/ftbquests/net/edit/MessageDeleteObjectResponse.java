@@ -56,7 +56,7 @@ public class MessageDeleteObjectResponse extends MessageToClient
 			{
 				object.deleteChildren();
 				object.deleteSelf();
-				ClientQuestFile.INSTANCE.refreshIDMap();
+				if (object == ClientQuestFile.INSTANCE) ClientQuestFile.INSTANCE.refreshIDMap();
 				object.editedFromGUI();
 				FTBQuestsJEIHelper.refresh(object);
 			}

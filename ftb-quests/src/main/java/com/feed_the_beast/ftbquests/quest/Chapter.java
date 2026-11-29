@@ -343,8 +343,8 @@ public final class Chapter extends QuestObject
 	@Override
 	public void deleteSelf()
 	{
-		super.deleteSelf();
 		file.chapters.remove(this);
+		super.deleteSelf();
 	}
 
 	@Override

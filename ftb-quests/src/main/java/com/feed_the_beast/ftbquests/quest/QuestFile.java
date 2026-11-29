@@ -586,7 +586,8 @@ public abstract class QuestFile extends QuestObject
 	{
 		if (dataReadFailed) throw new IllegalStateException("Saving is disabled because quest data did not load completely: " + folder);
 		java.util.Set<String> current = currentDataPaths();
-		com.feed_the_beast.ftbquests.util.TransactionalStorage.saveDirectory(folder.toPath(), stage -> {
+		int backupRetention = isClient() ? -1 : QuestStorageConfig.backupRetention;
+		com.feed_the_beast.ftbquests.util.TransactionalStorage.saveDirectory(folder.toPath(), backupRetention, stage -> {
 			for (String previous : managedDataPaths)
 			{
 				if (!current.contains(previous)) java.nio.file.Files.deleteIfExists(stage.resolve(previous));

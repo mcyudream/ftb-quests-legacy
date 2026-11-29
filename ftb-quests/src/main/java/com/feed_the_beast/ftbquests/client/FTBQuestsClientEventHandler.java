@@ -137,7 +137,7 @@ public class FTBQuestsClientEventHandler
 	@SubscribeEvent
 	public static void onFileCacheClear(ClearFileCacheEvent event)
 	{
-		observationTasks = null;
+		if (event.getFile().isClient()) observationTasks = null;
 	}
 
 	@SubscribeEvent

@@ -597,8 +597,8 @@ public final class Quest extends QuestObject implements Movable
 	@Override
 	public void deleteSelf()
 	{
-		super.deleteSelf();
 		chapter.quests.remove(this);
+		super.deleteSelf();
 	}
 
 	@Override

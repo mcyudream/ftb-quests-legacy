@@ -6,14 +6,12 @@ Minecraft **1.12.2** · **正式 Cleanroom 0.4.0** · **Java 25**
 
 ## 安装
 
-modern.17 移除独立中文编辑弹窗及“中”／F4 入口，直接使用游戏输入框；同时修复 Windows 自动保存时整目录重命名被拒绝的问题，并加入保存失败后的重试与快照保留。任务数据格式不变；详见 [热修复说明](../docs/releases/1202.10.0-modern.17.md)。
-
-客户端和服务端将 FTB Quests 更新到 modern.17，配套版本如下；已有相同版本的依赖保留一份，移走旧版同 Mod ID 的文件：
+客户端和服务端都将 FTB Quests 更新到 modern.23，并移走旧版同 Mod ID 的 JAR。已有相同版本的依赖保留一份。[更新说明](../docs/releases/1202.10.0-modern.23.md)
 
 | 文件 | 用途 |
 | --- | --- |
-| `FTBQuests-1202.10.0-modern.17.jar` | 任务系统 |
-| `FTB-Library-NovaEng-5.5.4-modern.5.jar` | 修复单人存档 UID 2 误判，保留 Nova int 团队 UID |
+| `FTBQuests-1202.10.0-modern.23.jar` | 任务系统 |
+| `FTB-Library-NovaEng-5.5.4-modern.8.jar` | 必装前置 |
 | `FTB-Utilities-NovaEng-5.5.1-modern.2.jar` | 配套团队、权限及工具 |
 | `ItemFilters-1.0.4.2.jar` | 必装前置；已有相同版本时保留一份 |
 | `MediaAPI-1.0.4.jar` | 可选客户端视频 API Mod，已内置 WATERMeDIA 1.3.43；本公开发行不重新捆绑媒体运行库，按原发布渠道独立安装 |
@@ -22,10 +20,11 @@ modern.17 移除独立中文编辑弹窗及“中”／F4 入口，直接使用�
 
 CraftTweaker、Ponder 和视频后端均为可选依赖。验收用的 `ftbquests-acceptance.jar` 不属于安装包。不要把 `-sources.jar` 或 `-mcp.jar` 放进 mods。
 
-### modern.17 原框中文输入
+### modern.17 原框中文输入与保存修复（历史）
 
 - 点击原输入框后直接输入中文，标题、物品搜索、思索搜索及多行正文沿用游戏字符事件。不再打开独立系统编辑窗口，“中”按钮与 F4 弹窗入口已移除。
 - UTF-16 代理对合并为完整字符提交，补充汉字的输入、删除、撤销不拆开。全拼／首字母检索保留。需配套 Library modern.5。
+- Windows 保存任务书时改为逐文件提交，并在 I/O 失败后重试。[热修复说明](../docs/releases/1202.10.0-modern.17.md)
 
 ### modern.16 中文输入与拼音搜索（历史）
 
@@ -114,7 +113,7 @@ CraftTweaker、Ponder 和视频后端均为可选依赖。验收用的 `ftbquest
 - 编辑器预览会随宽窄布局调整。宽高字段提示自动模式；已经明确填写的尺寸继续生效，不会把自动计算出的像素值写回任务数据。
 - 配套 Media API 更新至 1.0.1，新增原始视频宽高接口。
 
-当前客户端和服务端任务系统使用 **modern.16**。Media API 主要安装在客户端，专服可省略。用法见 [Media API](https://github.com/mcyudream/ftb-quests-legacy#安装)。
+Media API 主要安装在客户端，专服可省略。[安装说明](https://github.com/mcyudream/ftb-quests-legacy#安装)
 
 ### modern.5 独立媒体 API Mod
 

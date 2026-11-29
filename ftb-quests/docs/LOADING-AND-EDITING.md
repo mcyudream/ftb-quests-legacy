@@ -42,6 +42,8 @@ modern.13 用 `registerCreatedObject()` 登记单个 ID，更新关联任务、�
 
 因此本次先修复创建时的全量重建。没有把可变游戏对象直接交给后台线程，也没有另建一套任务缓存格式。正常退出会保存待写数据；进程崩溃不能视为正常退出。
 
+任务书的自动备份位于 `config/ftbquests/.backups/`。单机和专服都可以在各自的 `config/ftbquests/server.cfg` 中修改 `storage` 下的 `I:backupRetention`，默认每个任务书保留最新 **10 份**。重启后，成功载入或保存任务书时会删除超出份数的旧自动备份。设为 `0` 时仍可进行事务回滚，成功后不保留历史备份。
+
 ## 侧边栏速度
 
 `config/ftbquests/client.cfg` 新增 `sidebarAnimationMilliseconds`，默认 **350**，可在右下角“显示设置 → 侧边栏动画时长（毫秒）”调整，范围 30～1500 ms。侧边图标缩放、辉光和章节浮层共用此值。已有的通用 `smoothingMilliseconds=140` 控制其他动画，不会覆盖这个新默认值。

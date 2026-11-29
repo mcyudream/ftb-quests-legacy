@@ -5,6 +5,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,6 +40,88 @@ class TransactionalStorageTest
         {
             Path previous = backups.findFirst().orElseThrow();
             assertEquals("original", Files.readString(previous.resolve("file.snbt")));
+        }
+    }
+
+    @Test void unchangedSaveDoesNotKeepADuplicateBackup() throws Exception
+    {
+        Path dir = Files.createDirectory(root.resolve("normal"));
+        Files.writeString(dir.resolve("file.snbt"), "original");
+        TransactionalStorage.saveDirectory(dir, stage -> Files.writeString(stage.resolve("file.snbt"), "edited"));
+        TransactionalStorage.saveDirectory(dir, stage -> Files.writeString(stage.resolve("file.snbt"), "edited"));
+
+        try (var backups = Files.list(root.resolve(".backups")))
+        {
+            var retained = backups.toList();
+            assertEquals(1, retained.size());
+            assertEquals("original", Files.readString(retained.get(0).resolve("file.snbt")));
+        }
+    }
+
+    @Test void retainsTheLatestBackupsForOnlyTheCurrentBook() throws Exception
+    {
+        Path dir = Files.createDirectory(root.resolve("normal"));
+        Files.writeString(dir.resolve("file.snbt"), "current");
+        Path oldest = oldBackup("normal", 0);
+        Path middle = oldBackup("normal", 1);
+        Path newest = oldBackup("normal", 2);
+        Path otherBook = oldBackup("normal-expert", 0);
+        Path handwritten = Files.createDirectory(root.resolve(".backups/normal-manual"));
+        Path ordinaryFile = Files.writeString(root.resolve(".backups/normal-" + UUID.randomUUID()), "not a backup directory");
+
+        TransactionalStorage.saveDirectory(dir, 2, stage -> Files.writeString(stage.resolve("file.snbt"), "edited"));
+        assertFalse(Files.exists(oldest));
+        assertFalse(Files.exists(middle));
+        assertTrue(Files.exists(newest));
+        assertEquals("current", Files.readString(automaticBackups(dir).stream().filter(p -> !p.equals(newest)).findFirst().orElseThrow().resolve("file.snbt")));
+        assertEquals(2, automaticBackups(dir).size());
+
+        TransactionalStorage.saveDirectory(dir, 1, stage -> {});
+        assertFalse(Files.exists(newest));
+        assertEquals(1, automaticBackups(dir).size());
+        assertTrue(Files.exists(otherBook));
+        assertTrue(Files.exists(handwritten));
+        assertEquals("not a backup directory", Files.readString(ordinaryFile));
+        assertEquals("edited", Files.readString(dir.resolve("file.snbt")));
+    }
+
+    @Test void disablingHistoryStillAllowsRollbackOfAnInterruptedSave() throws Exception
+    {
+        Path dir = Files.createDirectory(root.resolve("normal"));
+        Files.writeString(dir.resolve("file.snbt"), "partial edit");
+        Path backup = oldBackup("normal", 0);
+        String id = backup.getFileName().toString().substring("normal-".length());
+        Path stage = Files.createDirectory(root.resolve(".normal.stage-" + id));
+        Files.writeString(stage.resolve("file.snbt"), "unsaved snapshot");
+        Path journal = Files.writeString(root.resolve(".normal.transaction"), fileJournal(id, "R file.snbt"));
+
+        TransactionalStorage.pruneDirectoryBackups(dir, 0);
+        assertTrue(Files.exists(backup));
+        assertTrue(Files.exists(journal));
+        TransactionalStorage.recoverDirectory(dir);
+        assertEquals("snapshot 0", Files.readString(dir.resolve("file.snbt")));
+
+        TransactionalStorage.saveDirectory(dir, 0, draft -> Files.writeString(draft.resolve("file.snbt"), "new edit"));
+        assertEquals("new edit", Files.readString(dir.resolve("file.snbt")));
+        assertTrue(automaticBackups(dir).isEmpty());
+        assertEquals("unsaved snapshot", Files.readString(stage.resolve("file.snbt")));
+    }
+
+    private Path oldBackup(String book, int order) throws IOException
+    {
+        Path path = Files.createDirectories(root.resolve(".backups").resolve(book + "-" + UUID.randomUUID()));
+        Files.writeString(path.resolve("file.snbt"), "snapshot " + order);
+        Files.setLastModifiedTime(path, FileTime.from(Instant.parse("2026-01-01T00:00:00Z").plusSeconds(order * 10L)));
+        return path;
+    }
+
+    private java.util.List<Path> automaticBackups(Path dir) throws IOException
+    {
+        String prefix = dir.getFileName() + "-";
+        try (var entries = Files.list(root.resolve(".backups")))
+        {
+            return entries.filter(Files::isDirectory)
+                    .filter(path -> path.getFileName().toString().matches(prefix + "[0-9a-f-]{36}")).toList();
         }
     }
 

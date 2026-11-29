@@ -324,11 +324,11 @@ class LegacyQuestFormatTest
         assertFalse(book.trySaveNow());
         assertTrue(book.shouldSave);
         Files.delete(blocker);
-        book.retrySaveIfDue();
+        book.savePendingEditsIfDue();
         assertTrue(book.shouldSave);
         assertEquals("任务", SNBT.read(root.resolve("normal/chapters/12345678/fffffffe.snbt").toFile()).getString("title"));
         book.clock += java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
-        book.retrySaveIfDue();
+        book.savePendingEditsIfDue();
         assertFalse(book.shouldSave);
         FixtureFile reloaded = new FixtureFile(book.getFolder());
         reloaded.readDataFull(reloaded.getFolder());

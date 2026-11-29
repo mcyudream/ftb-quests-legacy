@@ -128,7 +128,7 @@ public class FTBQuestsWorldData implements IConfigCallback
 	public static void onServerTick(net.minecraftforge.fml.common.gameevent.TickEvent.ServerTickEvent event)
 	{
 		if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END && ServerQuestFile.INSTANCE != null)
-			ServerQuestFile.INSTANCE.retrySaveIfDue();
+			ServerQuestFile.INSTANCE.savePendingEditsIfDue();
 	}
 
 	@SubscribeEvent

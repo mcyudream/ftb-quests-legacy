@@ -14,6 +14,8 @@ import java.util.*;
 /** Each JSON component occupies one description line. Plain legacy text is rendered as before. */
 public final class DescriptionComponents
 {
+    private static final int LEGACY_LINE_SPACING = 9;
+
     private static String string(JsonObject json,String key,String fallback){return json.has(key)?json.get(key).getAsString():fallback;}
     private static int integer(JsonObject json,String key,int fallback){return json.has(key)&&!json.get(key).isJsonNull()?json.get(key).getAsInt():fallback;}
     public static void add(Panel panel,String[] lines)
@@ -42,7 +44,7 @@ public final class DescriptionComponents
     private static void addLines(Panel panel,String[] lines)
     {
         List<String> plain=new ArrayList<>();
-        for(String line:lines)
+        for (String line : lines)
         {
             JsonObject json=null;
             if(line.trim().startsWith("{"))try{json=new JsonParser().parse(line).getAsJsonObject();}catch(RuntimeException ignored){}
@@ -75,9 +77,20 @@ public final class DescriptionComponents
     }
     private static void flush(Panel panel,List<String> plain)
     {
-        if(plain.isEmpty())return;
-        String text=String.join("\n",plain);plain.clear();
-        panel.add(new TextField(panel).setMaxWidth(panel.width).setSpacing(9).setText(FTBQuestsClient.addI18nAndColors(substitute(text))));
+        int first = 0, last = plain.size();
+        while (first < last && plain.get(first).isBlank()) first++;
+        while (last > first && plain.get(last - 1).isBlank()) last--;
+
+        // TextField trims the edges of each plain text run, including next to a component.
+        if (first > 0) panel.add(new WidgetVerticalSpace(panel, first * LEGACY_LINE_SPACING));
+        if (first < last)
+        {
+            String text = String.join("\n", plain.subList(first, last));
+            panel.add(new TextField(panel).setMaxWidth(panel.width).setSpacing(LEGACY_LINE_SPACING)
+                    .setText(FTBQuestsClient.addI18nAndColors(substitute(text))));
+        }
+        if (last < plain.size()) panel.add(new WidgetVerticalSpace(panel, (plain.size() - last) * LEGACY_LINE_SPACING));
+        plain.clear();
     }
     public static String substitute(String text)
     {

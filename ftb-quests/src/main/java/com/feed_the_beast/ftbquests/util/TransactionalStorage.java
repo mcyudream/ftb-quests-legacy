@@ -6,18 +6,25 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.*;
 
 /** Commits files with a rollback journal, keeping the live directory in place on Windows. */
 public final class TransactionalStorage
 {
     private static final String FILE_TRANSACTION = "files-v1";
+    private static final System.Logger LOGGER = System.getLogger(TransactionalStorage.class.getName());
     private TransactionalStorage() {}
 
     @FunctionalInterface
     public interface Writer { void write(Path stage) throws IOException; }
 
-    public static synchronized void saveDirectory(Path directory, Writer writer)
+    public static void saveDirectory(Path directory, Writer writer)
+    {
+        saveDirectory(directory, -1, writer);
+    }
+
+    public static synchronized void saveDirectory(Path directory, int backupRetention, Writer writer)
     {
         Path target = directory.toAbsolutePath().normalize();
         Path parent = target.getParent();
@@ -41,6 +48,13 @@ public final class TransactionalStorage
             writer.write(stage);
             prepared = true;
             List<Path> changes = changedFiles(backup, stage);
+            if (changes.isEmpty() && Files.isDirectory(target))
+            {
+                deleteTreeQuietly(stage);
+                deleteTreeQuietly(backup);
+                pruneDirectoryBackups(target, backupRetention, null);
+                return;
+            }
             for (Path relative : changes)
             {
                 // Do not overwrite edits made by an external editor during preparation.
@@ -82,6 +96,66 @@ public final class TransactionalStorage
             if (failure instanceof IOException) throw new UncheckedIOException(message, (IOException) failure);
             throw new IllegalStateException(message, failure);
         }
+        pruneDirectoryBackups(target, backupRetention, backup);
+    }
+
+    public static synchronized void pruneDirectoryBackups(Path directory, int backupRetention)
+    {
+        pruneDirectoryBackups(directory.toAbsolutePath().normalize(), backupRetention, null);
+    }
+
+    private record Backup(Path path, FileTime modified) {}
+
+    private static void pruneDirectoryBackups(Path target, int backupRetention, Path latest)
+    {
+        if (backupRetention < 0) return;
+        Path parent = target.getParent();
+        String name = target.getFileName().toString();
+        Path backupRoot = parent.resolve(".backups");
+        try
+        {
+            // The journal always takes precedence over retention, even with history disabled.
+            if (!Files.notExists(parent.resolve("." + name + ".transaction"), LinkOption.NOFOLLOW_LINKS)) return;
+            checkPath(backupRoot);
+            if (Files.notExists(backupRoot, LinkOption.NOFOLLOW_LINKS)) return;
+
+            List<Backup> history = new ArrayList<>();
+            String prefix = name + "-";
+            try (var entries = Files.newDirectoryStream(backupRoot))
+            {
+                for (Path entry : entries)
+                {
+                    if (!isBackupName(entry.getFileName().toString(), prefix)) continue;
+                    var attributes = Files.readAttributes(entry, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                    if (attributes.isDirectory()) history.add(new Backup(entry, attributes.lastModifiedTime()));
+                }
+            }
+            // Prefer the just committed backup if file times tie or the system clock changed.
+            history.sort(Comparator.comparing((Backup backup) -> !backup.path().equals(latest))
+                    .thenComparing(Backup::modified, Comparator.reverseOrder())
+                    .thenComparing(Backup::path));
+            for (int i = backupRetention; i < history.size(); i++)
+            {
+                Path old = history.get(i).path();
+                try { deleteTree(old); }
+                catch (IOException | SecurityException failure)
+                {
+                    LOGGER.log(System.Logger.Level.WARNING, "Could not remove old quest backup: " + old, failure);
+                }
+            }
+        }
+        catch (IOException | DirectoryIteratorException | SecurityException failure)
+        {
+            LOGGER.log(System.Logger.Level.WARNING, "Could not rotate quest backups for " + target, failure);
+        }
+    }
+
+    private static boolean isBackupName(String name, String prefix)
+    {
+        if (!name.startsWith(prefix) || name.length() != prefix.length() + 36) return false;
+        String id = name.substring(prefix.length());
+        try { return UUID.fromString(id).toString().equals(id); }
+        catch (IllegalArgumentException ignored) { return false; }
     }
 
     public static synchronized void recoverDirectory(Path directory) throws IOException

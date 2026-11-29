@@ -3,7 +3,6 @@ package com.feed_the_beast.ftbquests.quest;
 import com.feed_the_beast.ftblib.lib.data.FTBLibAPI;
 import com.feed_the_beast.ftblib.lib.data.ForgeTeam;
 import com.feed_the_beast.ftblib.lib.data.Universe;
-import com.feed_the_beast.ftblib.lib.util.FileUtils;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.net.edit.MessageDeleteObjectResponse;
 import com.feed_the_beast.ftbquests.util.ServerQuestData;
@@ -16,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author LatvianModder
@@ -24,13 +24,19 @@ public class ServerQuestFile extends QuestFile
 {
 	public static ServerQuestFile INSTANCE;
 
+	private static final long DELETE_SAVE_QUIET_NANOS = TimeUnit.SECONDS.toNanos(5);
+	private static final long DELETE_SAVE_MAX_NANOS = TimeUnit.SECONDS.toNanos(30);
+	private static final long SAVE_RETRY_NANOS = TimeUnit.SECONDS.toNanos(5);
+
 	public final Universe universe;
 	public boolean shouldSave = false;
 	private boolean isLoading = false;
 	private File folder;
+	private boolean deletionSavePending;
+	private long firstDeletionAt;
+	private long lastDeletionAt;
 	private long retrySaveAfter;
 	private boolean saveRetryPending;
-	private static final long SAVE_RETRY_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
 
 	public ServerQuestFile(Universe u)
 	{
@@ -71,6 +77,11 @@ public class ServerQuestFile extends QuestFile
 			isLoading = true;
 			readDataFull(folder);
 			isLoading = false;
+			com.feed_the_beast.ftbquests.util.TransactionalStorage.pruneDirectoryBackups(folder.toPath(), QuestStorageConfig.backupRetention);
+		}
+		else
+		{
+			clearCachedData();
 		}
 	}
 
@@ -151,11 +162,24 @@ public class ServerQuestFile extends QuestFile
 		{
 			object.deleteChildren();
 			object.deleteSelf();
-			refreshIDMap();
-			save();
+			if (object == this) refreshIDMap();
+			queueDeletionSave();
 		}
 
 		new MessageDeleteObjectResponse(id).sendToAll();
+	}
+
+	private void queueDeletionSave()
+	{
+		long now = saveTimeNanos();
+		if (!deletionSavePending)
+		{
+			firstDeletionAt = now;
+			deletionSavePending = true;
+		}
+		lastDeletionAt = now;
+		// The server tick flushes this batch independently of the next world save.
+		shouldSave = true;
 	}
 
 	public void save()
@@ -171,6 +195,7 @@ public class ServerQuestFile extends QuestFile
 		{
 			writeDataFull(getFolder());
 			shouldSave = false;
+			deletionSavePending = false;
 			saveRetryPending = false;
 		}
 		catch (RuntimeException failure)
@@ -197,7 +222,10 @@ public class ServerQuestFile extends QuestFile
 	/** World autosaves must not crash the server or discard pending edits on an I/O failure. */
 	public boolean trySaveNow()
 	{
-		if (saveRetryPending && saveTimeNanos() - retrySaveAfter < 0) return false;
+		long now = saveTimeNanos();
+		if (saveRetryPending && now - retrySaveAfter < 0) return false;
+		if (deletionSavePending && now - lastDeletionAt < DELETE_SAVE_QUIET_NANOS
+				&& now - firstDeletionAt < DELETE_SAVE_MAX_NANOS) return false;
 		try { saveNow(); return true; }
 		catch (RuntimeException failure)
 		{
@@ -206,9 +234,9 @@ public class ServerQuestFile extends QuestFile
 		}
 	}
 
-	public void retrySaveIfDue()
+	public void savePendingEditsIfDue()
 	{
-		if (shouldSave && saveRetryPending && saveTimeNanos() - retrySaveAfter >= 0) trySaveNow();
+		if (shouldSave && (deletionSavePending || saveRetryPending)) trySaveNow();
 	}
 
 	public void unload()
