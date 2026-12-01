@@ -6,13 +6,13 @@ Minecraft **1.12.2** · **正式 Cleanroom 0.4.0** · **Java 25**
 
 ## 安装
 
-客户端和服务端都将 FTB Quests 更新到 modern.23，并移走旧版同 Mod ID 的 JAR。已有相同版本的依赖保留一份。[更新说明](../docs/releases/1202.10.0-modern.23.md)
+客户端和服务端都将 FTB Quests 更新到 modern.24，并移走旧版同 Mod ID 的 JAR。已有相同版本的依赖保留一份。[更新说明](../docs/releases/1202.10.0-modern.24.md)
 
 | 文件 | 用途 |
 | --- | --- |
-| `FTBQuests-1202.10.0-modern.23.jar` | 任务系统 |
-| `FTB-Library-NovaEng-5.5.4-modern.8.jar` | 必装前置 |
-| `FTB-Utilities-NovaEng-5.5.1-modern.2.jar` | 配套团队、权限及工具 |
+| `FTBQuests-1202.10.0-modern.24.jar` | 任务系统 |
+| `FTB-Library-NovaEng-5.5.4-modern.9.jar` | 必装前置 |
+| `FTB-Utilities-NovaEng-5.5.1-modern.3.jar` | 配套团队、权限及工具 |
 | `ItemFilters-1.0.4.2.jar` | 必装前置；已有相同版本时保留一份 |
 | `MediaAPI-1.0.4.jar` | 可选客户端视频 API Mod，已内置 WATERMeDIA 1.3.43；本公开发行不重新捆绑媒体运行库，按原发布渠道独立安装 |
 

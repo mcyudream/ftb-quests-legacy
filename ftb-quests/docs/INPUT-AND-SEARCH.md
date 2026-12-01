@@ -1,4 +1,4 @@
-# 中文输入与拼音搜索（modern.20 / Library modern.8）
+# 中文输入与拼音搜索
 
 ## 输入中文
 
@@ -21,6 +21,10 @@
 
 继续匹配玩家当前语言的显示名称、英文／注册名。名称含中文时增加无声调全拼、紧连全拼和连续首字母；支持空格分词、拼音撇号、大小写、全角拉丁字母及 ü／v／u: 写法。搜索只选择原物品栈，不重建／改写注册名、meta 或 NBT。
 
+## 流体选择
+
+Library modern.9 起，新建流体任务和编辑流体配置时，可以用当前语言的显示名称、流体注册名、全拼或拼音首字母搜索。简体中文下输入 `水`、`shui` 或 `water` 都可以找到「水」。输入查询后，后台拼音索引就绪时会自动刷新结果。
+
 ## 思索选择
 
 同样匹配入口物品名、教程／场景标题和精确教程 ID。例如“能源核心结构搭建”可用 `nengyuanhexinjiegoudajian` 或 `nyhxjgdj` 查找。选中后仍返回 `mod:item#pack:scene` 原始 ID，不将中文或拼音写成链接目标。
@@ -39,11 +43,11 @@ Ponder 继续是可选独立前置；未安装时使用原有缺失提示。本�
 
 客户端和服务端同时替换：
 
-- `FTBQuests-1202.10.0-modern.20.jar`
-- `FTB-Library-NovaEng-5.5.4-modern.8.jar`
+- `FTBQuests-1202.10.0-modern.24.jar`
+- `FTB-Library-NovaEng-5.5.4-modern.9.jar`
 
-其他依赖沿用上一包。任务 ID、团队整数 UID、进度、领奖及存储格式不变。
+[配套依赖与安装说明](../../README.md#安装)
 
-正式 CR 0.4.0 的客户端通过实际游戏键盘字符队列向原物品搜索、标题和多行正文提交中文，检查 F4／原按钮位置不打开额外窗口，并验证补充汉字撤销、拼音筛选、精确思索目标以及中文保存重读。系统输入法真实候选词按键流程及完整 Windows/macOS 整合包未自动实测。此前 modern.16 的 AWT 弹窗报告作为历史证据保留，不能代替本版原输入框验收。
+modern.20 在正式 CR 0.4.0 客户端通过实际游戏键盘字符队列向原物品搜索、标题和多行正文提交中文，检查 F4／原按钮位置不打开额外窗口，并验证补充汉字撤销、拼音筛选、精确思索目标以及中文保存重读。系统输入法的候选词按键流程及完整 Windows/macOS 整合包未自动实测。modern.16 的 AWT 弹窗报告作为历史证据保留。[modern.20 验收](../../verification/modern20/README.md)
 
 实现参考：[GLFW 文本字符输入](https://www.glfw.org/docs/3.4/input_guide.html#input_char)、[ICU 转写](https://unicode-org.github.io/icu/userguide/transforms/general/)。
