@@ -58,6 +58,8 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 	public long count;
 	public EnumTristate consumeItems;
 	public boolean ignoreDamage;
+	public boolean ignoreMetadata;
+	public boolean taskScreenOnly;
 	public NBTMatchingMode nbtMode;
 	public EnumTristate onlyFromCrafting;
 
@@ -119,6 +121,8 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 		}
 
 		onlyFromCrafting.write(nbt, "only_from_crafting");
+		if (ignoreMetadata) nbt.setBoolean("ignore_metadata", true);
+		if (taskScreenOnly) nbt.setBoolean("task_screen_only", true);
 	}
 
 	@Override
@@ -174,6 +178,8 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 		ignoreDamage = nbt.getBoolean("ignore_damage");
 		nbtMode = NBTMatchingMode.VALUES[nbt.getByte("ignore_nbt")];
 		onlyFromCrafting = EnumTristate.read(nbt, "only_from_crafting");
+		ignoreMetadata = nbt.getBoolean("ignore_metadata");
+		taskScreenOnly = nbt.getBoolean("task_screen_only");
 	}
 
 	@Override
@@ -190,6 +196,8 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 		flags = Bits.setFlag(flags, 64, items.size() == 1);
 		flags = Bits.setFlag(flags, 128, onlyFromCrafting != EnumTristate.DEFAULT);
 		flags = Bits.setFlag(flags, 256, onlyFromCrafting == EnumTristate.TRUE);
+		flags = Bits.setFlag(flags, 512, taskScreenOnly);
+		flags = Bits.setFlag(flags, 1024, ignoreMetadata);
 		data.writeVarInt(flags);
 
 		if (items.size() == 1)
@@ -213,6 +221,8 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 		super.readNetData(data);
 		int flags = data.readVarInt();
 		ignoreDamage = Bits.getFlag(flags, 2);
+		taskScreenOnly = Bits.getFlag(flags, 512);
+		ignoreMetadata = Bits.getFlag(flags, 1024);
 		nbtMode = Bits.getFlag(flags, 4) ? Bits.getFlag(flags, 8) ? NBTMatchingMode.CONTAIN : NBTMatchingMode.IGNORE : NBTMatchingMode.MATCH;
 		consumeItems = Bits.getFlag(flags, 16) ? Bits.getFlag(flags, 32) ? EnumTristate.TRUE : EnumTristate.FALSE : EnumTristate.DEFAULT;
 		onlyFromCrafting = Bits.getFlag(flags, 128) ? Bits.getFlag(flags, 256) ? EnumTristate.TRUE : EnumTristate.FALSE : EnumTristate.DEFAULT;
@@ -310,51 +320,39 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 		}
 
 		Item item = stack.getItem();
-		int meta = ignoreDamage ? 0 : stack.getMetadata();
+		// Keep legacy ignoreDamage semantics; the narrower option ignores subtype metadata only.
+		boolean compareMeta = !ignoreDamage && !(ignoreMetadata && item.getHasSubtypes());
+		int meta = compareMeta ? stack.getMetadata() : 0;
 		NBTTagCompound nbt = nbtMode == NBTMatchingMode.CONTAIN ? stack.getTagCompound() : item.getNBTShareTag(stack);
-		List<ItemStack> items1 = items.stream().filter(s -> !ItemFiltersAPI.isFilter(s)).collect(Collectors.toList());
-
-		for (ItemStack stack1 : items1)
+		for (ItemStack candidate : items)
 		{
-			if (item == stack1.getItem())
+			if (candidate.isEmpty() || ItemFiltersAPI.isFilter(candidate) || item != candidate.getItem()
+					|| (compareMeta && meta != candidate.getMetadata()))
 			{
-				if (ignoreDamage || meta == stack1.getMetadata())
-				{
-					switch (nbtMode)
-					{
-						case MATCH:
-							return Objects.equals(nbt, stack1.getItem().getNBTShareTag(stack1));
-						case IGNORE:
-							return true;
-						case CONTAIN:
-						{
-							NBTTagCompound nbt1 = stack1.getTagCompound();
-
-							if (nbt1 == null || nbt1.isEmpty())
-							{
-								return true;
-							}
-							else if (nbt == null || nbt.isEmpty())
-							{
-								return false;
-							}
-
-							for (String s : nbt1.getKeySet())
-							{
-								if (!Objects.equals(nbt.getTag(s), nbt1.getTag(s)))
-								{
-									return false;
-								}
-							}
-
-							return true;
-						}
-					}
-				}
+				continue;
 			}
+
+			boolean matches = switch (nbtMode)
+			{
+				case IGNORE -> true;
+				case MATCH -> Objects.equals(nbt, item.getNBTShareTag(candidate));
+				case CONTAIN -> containsTags(nbt, candidate.getTagCompound());
+			};
+			if (matches) return true;
 		}
 
 		return false;
+	}
+
+	private static boolean containsTags(@Nullable NBTTagCompound actual, @Nullable NBTTagCompound required)
+	{
+		if (required == null || required.isEmpty()) return true;
+		if (actual == null) return false;
+		for (String key : required.getKeySet())
+		{
+			if (!Objects.equals(actual.getTag(key), required.getTag(key))) return false;
+		}
+		return true;
 	}
 
 	@Override
@@ -366,6 +364,8 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 		config.addLong("count", () -> count, v -> count = v, 1, 1, Long.MAX_VALUE);
 		config.addEnum("consume_items", () -> consumeItems, v -> consumeItems = v, EnumTristate.NAME_MAP).setCanEdit(!quest.canRepeat);
 		config.addBool("ignore_damage", () -> ignoreDamage, v -> ignoreDamage = v, false);
+		config.addBool("ignore_metadata", () -> ignoreMetadata, v -> ignoreMetadata = v, false);
+		config.addBool("task_screen_only", () -> taskScreenOnly, v -> taskScreenOnly = v, false);
 		config.addEnum("nbt_mode", () -> nbtMode, v -> nbtMode = v, NameMap.create(NBTMatchingMode.MATCH, NBTMatchingMode.VALUES));
 		config.addEnum("only_from_crafting", () -> onlyFromCrafting, v -> onlyFromCrafting = v, EnumTristate.NAME_MAP).setCanEdit(!quest.canRepeat);
 	}
@@ -373,7 +373,13 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 	@Override
 	public boolean canInsertItem()
 	{
-		return quest.canRepeat || consumeItems.get(quest.chapter.file.defaultTeamConsumeItems);
+		return taskScreenOnly || quest.canRepeat || consumeItems.get(quest.chapter.file.defaultTeamConsumeItems);
+	}
+
+	@Override
+	public boolean canInsertItemFromQuestChest()
+	{
+		return !taskScreenOnly && canInsertItem();
 	}
 
 	@Override
@@ -390,7 +396,11 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 
 		List<ItemStack> validItems = getValidItems();
 
-		if (!consumesResources() && validItems.size() == 1 && Loader.isModLoaded("jei"))
+		if (taskScreenOnly)
+		{
+			new GuiValidItems(this, validItems, canClick).openGui();
+		}
+		else if (!consumesResources() && validItems.size() == 1 && Loader.isModLoaded("jei"))
 		{
 			showJEIRecipe(validItems.get(0));
 		}
@@ -424,7 +434,12 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 	@SideOnly(Side.CLIENT)
 	public void addMouseOverText(List<String> list, @Nullable TaskData data)
 	{
-		if (consumesResources())
+		if (taskScreenOnly)
+		{
+			list.add("");
+			list.add(TextFormatting.YELLOW + I18n.format("ftbquests.task.ftbquests.item.screen_only_hint"));
+		}
+		else if (consumesResources())
 		{
 			list.add("");
 			list.add(TextFormatting.YELLOW.toString() + TextFormatting.UNDERLINE + I18n.format("ftbquests.task.click_to_submit"));
@@ -502,7 +517,7 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 		@Override
 		public void submitTask(EntityPlayerMP player, ItemStack item)
 		{
-			if (isComplete())
+			if (task.taskScreenOnly || isComplete())
 			{
 				return;
 			}

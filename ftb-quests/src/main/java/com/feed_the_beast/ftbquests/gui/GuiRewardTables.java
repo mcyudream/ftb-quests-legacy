@@ -9,7 +9,6 @@ import com.feed_the_beast.ftblib.lib.gui.SimpleTextButton;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiButtonListBase;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfigValue;
-import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
 import com.feed_the_beast.ftbquests.gui.tree.GuiQuestTree;
@@ -18,6 +17,7 @@ import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
 import com.feed_the_beast.ftbquests.quest.Chapter;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.loot.LootCrate;
+import com.feed_the_beast.ftbquests.quest.loot.LootCratePreset;
 import com.feed_the_beast.ftbquests.quest.loot.RewardTable;
 import com.feed_the_beast.ftbquests.quest.reward.RandomReward;
 import com.feed_the_beast.ftbquests.quest.reward.Reward;
@@ -64,40 +64,7 @@ public class GuiRewardTables extends GuiButtonListBase
 					Matcher matcher1 = Pattern.compile("_{2,}").matcher(matcher.replaceAll("_"));
 					table.lootCrate.stringID = matcher1.replaceAll("_");
 
-					switch (table.lootCrate.stringID)
-					{
-						case "common":
-							table.lootCrate.color = Color4I.rgb(0x92999A);
-							table.lootCrate.drops.passive = 350;
-							table.lootCrate.drops.monster = 10;
-							table.lootCrate.drops.boss = 0;
-							break;
-						case "uncommon":
-							table.lootCrate.color = Color4I.rgb(0x37AA69);
-							table.lootCrate.drops.passive = 200;
-							table.lootCrate.drops.monster = 90;
-							table.lootCrate.drops.boss = 0;
-							break;
-						case "rare":
-							table.lootCrate.color = Color4I.rgb(0x0094FF);
-							table.lootCrate.drops.passive = 50;
-							table.lootCrate.drops.monster = 200;
-							table.lootCrate.drops.boss = 0;
-							break;
-						case "epic":
-							table.lootCrate.color = Color4I.rgb(0x8000FF);
-							table.lootCrate.drops.passive = 9;
-							table.lootCrate.drops.monster = 10;
-							table.lootCrate.drops.boss = 10;
-							break;
-						case "legendary":
-							table.lootCrate.color = Color4I.rgb(0xFFC147);
-							table.lootCrate.glow = true;
-							table.lootCrate.drops.passive = 1;
-							table.lootCrate.drops.monster = 1;
-							table.lootCrate.drops.boss = 190;
-							break;
-					}
+					LootCratePreset.applyCreationDefaults(table.lootCrate);
 
 					title = TextFormatting.YELLOW + table.getTitle();
 				}

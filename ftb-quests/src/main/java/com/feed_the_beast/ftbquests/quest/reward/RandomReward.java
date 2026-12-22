@@ -88,12 +88,11 @@ public class RandomReward extends Reward
 			for (int i = 0; i < list.tagCount(); i++)
 			{
 				NBTTagCompound nbt1 = list.getCompoundTagAt(i);
-				Reward reward = RewardType.createReward(table.fakeQuest, nbt1.getString("type"));
+				WeightedReward reward = WeightedReward.readData(table.fakeQuest, nbt1);
 
 				if (reward != null)
 				{
-					reward.readDataPreservingUnknown(nbt1);
-					table.rewards.add(new WeightedReward(reward, nbt1.getInteger("weight")));
+					table.rewards.add(reward);
 				}
 			}
 
@@ -156,25 +155,11 @@ public class RandomReward extends Reward
 	{
 		if (!isAvailable()) return;
 
-		int totalWeight = getTable().getTotalWeight(false);
-
-		if (totalWeight <= 0)
+		RewardTable target = getTable();
+		WeightedReward reward = target.roll(player.world.rand, false);
+		if (reward != null)
 		{
-			return;
-		}
-
-		int number = player.world.rand.nextInt(totalWeight) + 1;
-		int currentWeight = 0;
-
-		for (WeightedReward reward : getTable().rewards)
-		{
-			currentWeight += reward.weight;
-
-			if (currentWeight >= number)
-			{
-				com.feed_the_beast.ftbquests.util.RewardOpening.claim(player,getTable(),reward,notify);
-				return;
-			}
+			com.feed_the_beast.ftbquests.util.RewardOpening.claim(player, target, reward, notify);
 		}
 	}
 

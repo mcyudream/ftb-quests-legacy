@@ -48,6 +48,10 @@ Ponder、CraftTweaker／ZenScript、Media API 与 Minecraft MCP Server 保持可
 
 [中文输入与搜索](ftb-quests/docs/INPUT-AND-SEARCH.md) · [动画配置](ftb-quests/docs/ANIMATIONS.md) · [依赖环与编辑性能](ftb-quests/docs/LOADING-AND-EDITING.md)
 
+## Referred Quests 功能预览
+
+[预览 3](https://github.com/mcyudream/ftb-quests-legacy/releases/tag/1202.10.0-modern.24-referred.preview.3)只提供 Quests 替换包，沿用 `modern.24` 的前置和专服补丁。它不替代正式版；测试前先备份存档与任务定义，联机两端使用同一预览版。功能、限制和构建命令见[合并说明](docs/referred-quests-integration.md)。
+
 ## 独立构建与 CI
 
 ```bash

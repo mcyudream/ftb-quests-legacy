@@ -1,0 +1,12 @@
+{
+    title: "Staggered team",
+    x: 1.0d, y: 0.0d,
+    can_repeat: true,
+    repeat_cooldown: 2,
+    tasks: [{ uid: "69100011", type: "checkmark" }],
+    rewards: [
+        { uid: "69100012", type: "item", item: "minecraft:iron_ingot", team_reward: true },
+        { uid: "69100013", type: "item", item: "minecraft:diamond", team_reward: false },
+        { uid: "69100014", type: "choice", table: 0, team_reward: false }
+    ]
+}

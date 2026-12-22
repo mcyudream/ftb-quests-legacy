@@ -1,0 +1,6 @@
+{
+    title: "Unavailable addon",
+    x: 4.0d,
+    y: 0.0d,
+    tasks: [ { uid: "67000004", type: "unavailable_example:task", external_test: 9 } ]
+}

@@ -47,6 +47,7 @@ import com.feed_the_beast.ftbquests.quest.task.CheckmarkTask;
 import com.feed_the_beast.ftbquests.quest.task.CustomTask;
 import com.feed_the_beast.ftbquests.quest.task.DimensionTask;
 import com.feed_the_beast.ftbquests.quest.task.FTBQuestsTasks;
+import com.feed_the_beast.ftbquests.quest.task.FindStructureTask;
 import com.feed_the_beast.ftbquests.quest.task.FluidTask;
 import com.feed_the_beast.ftbquests.quest.task.ForgeEnergyTask;
 import com.feed_the_beast.ftbquests.quest.task.InteractionTask;
@@ -71,6 +72,7 @@ import com.feed_the_beast.ftbquests.tile.TileTaskScreenCore;
 import com.feed_the_beast.ftbquests.tile.TileTaskScreenPart;
 import com.feed_the_beast.ftbquests.util.ConfigQuestObject;
 import com.feed_the_beast.ftbquests.util.FTBQuestsInventoryListener;
+import com.feed_the_beast.ftbquests.util.ObservationRay;
 import com.feed_the_beast.ftbquests.util.RayMatcher;
 import it.unimi.dsi.fastutil.ints.IntSets;
 import net.minecraft.block.Block;
@@ -199,6 +201,9 @@ public class FTBQuestsEventHandler
 				FTBQuestsTasks.INTERACTION = new TaskType(InteractionTask::new).setRegistryName("interaction").setIcon(GuiIcons.BELL),
 				FTBQuestsTasks.BIOME = new TaskType(BiomeTask::new).setRegistryName("biome").setIcon(Icon.getIcon("minecraft:blocks/sapling_oak"))
 		);
+
+		event.getRegistry().register(FTBQuestsTasks.FIND_STRUCTURE = new TaskType(FindStructureTask::new)
+				.setRegistryName("find_structure").setIcon(Icon.getIcon("minecraft:items/compass_00")));
 
 		FTBQuests.PROXY.setTaskGuiProviders();
 	}
@@ -340,6 +345,7 @@ public class FTBQuestsEventHandler
 			}
 
 			long t = event.player.world.getTotalWorldTime();
+			RayMatcher.Data liquid = null;
 
 			for (Task task : autoSubmitTasks)
 			{
@@ -351,7 +357,15 @@ public class FTBQuestsEventHandler
 
 					if (!taskData.isComplete() && task.canStart(data))
 					{
-						taskData.submitTask((EntityPlayerMP) event.player);
+						if (taskData instanceof ObservationTask.Data observation)
+						{
+							if (liquid == null) liquid = ObservationRay.liquid(event.player);
+							observation.tickLiquid((EntityPlayerMP) event.player, liquid);
+						}
+						else
+						{
+							taskData.submitTask((EntityPlayerMP) event.player);
+						}
 					}
 				}
 			}

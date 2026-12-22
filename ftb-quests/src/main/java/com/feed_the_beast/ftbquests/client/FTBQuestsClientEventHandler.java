@@ -20,6 +20,7 @@ import com.feed_the_beast.ftbquests.tile.TilePlayerDetector;
 import com.feed_the_beast.ftbquests.tile.TileProgressScreenCore;
 import com.feed_the_beast.ftbquests.tile.TileRewardCollector;
 import com.feed_the_beast.ftbquests.tile.TileTaskScreenCore;
+import com.feed_the_beast.ftbquests.util.ObservationRay;
 import com.feed_the_beast.ftbquests.util.RayMatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -56,7 +57,7 @@ public class FTBQuestsClientEventHandler
 	private static List<ObservationTask> observationTasks = null;
 
 	private static ObservationTask currentlyObserving = null;
-	private static int currentlyObservingTime = 0;
+	private static long currentlyObservingTime = 0L;
 
 	private static void addModel(Item item, String variant)
 	{
@@ -184,27 +185,40 @@ public class FTBQuestsClientEventHandler
 				return;
 			}
 
+			ObservationTask previous = currentlyObserving;
 			currentlyObserving = null;
 
+			RayMatcher.Data liquid = null;
 			RayMatcher.Data data = RayMatcher.Data.get(mc.world, mc.objectMouseOver);
 
 			for (ObservationTask task : observationTasks)
 			{
-				if (!task.isComplete(ClientQuestFile.INSTANCE.self) && task.matcher.matches(data) && task.canStart(ClientQuestFile.INSTANCE.self))
+				if (task.isComplete(ClientQuestFile.INSTANCE.self) || !task.canStart(ClientQuestFile.INSTANCE.self)) continue;
+				boolean matches;
+				if (task.matcher.observesLiquid())
+				{
+					if (liquid == null) liquid = ObservationRay.liquid(mc.player);
+					matches = task.matcher.matchesLiquid(liquid);
+				}
+				else matches = task.matcher.matches(data);
+
+				if (matches)
 				{
 					currentlyObserving = task;
 					break;
 				}
 			}
 
+			if (previous != currentlyObserving) currentlyObservingTime = 0L;
 			if (currentlyObserving != null)
 			{
-				if (!mc.isGamePaused())
+				long required = currentlyObserving.requiredLookTicks();
+				if (!mc.isGamePaused() && currentlyObservingTime < required)
 				{
 					currentlyObservingTime++;
 				}
 
-				if (currentlyObservingTime >= currentlyObserving.timer.ticks())
+				if (currentlyObservingTime >= required && !currentlyObserving.matcher.observesLiquid())
 				{
 					new MessageSubmitTask(currentlyObserving.id).sendToServer();
 					ClientQuestFile.INSTANCE.self.getTaskData(currentlyObserving).addProgress(1L);
@@ -241,12 +255,12 @@ public class FTBQuestsClientEventHandler
 			GuiHelper.drawHollowRect(cx - bw / 2 - 3, cy - 63, bw + 6, 29, Color4I.DARK_GRAY, false);
 
 			mc.fontRenderer.drawStringWithShadow(cot, cx - sw / 2, cy - 60, 0xFFFFFF);
-			double completed = (currentlyObservingTime + event.getPartialTicks()) / (double) currentlyObserving.timer.ticks();
+			double completed = Math.min(1D, (currentlyObservingTime + event.getPartialTicks()) / (double) currentlyObserving.requiredLookTicks());
 
 			GuiHelper.drawHollowRect(cx - bw / 2, cy - 49, bw, 12, Color4I.DARK_GRAY, false);
 			Color4I.LIGHT_BLUE.withAlpha(130).draw(cx - bw / 2 + 1, cy - 48, (int) ((bw - 2D) * completed), 10);
 
-			String cop = (currentlyObservingTime * 100L / currentlyObserving.timer.ticks()) + "%";
+			String cop = (int) (completed * 100D) + "%";
 			mc.fontRenderer.drawStringWithShadow(cop, cx - mc.fontRenderer.getStringWidth(cop) / 2, cy - 47, 0xFFFFFF);
 		}
 

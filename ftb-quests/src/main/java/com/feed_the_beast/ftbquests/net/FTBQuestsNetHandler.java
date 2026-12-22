@@ -38,6 +38,7 @@ public class FTBQuestsNetHandler
         GENERAL.register(new MessageMediaRequest());
         GENERAL.register(new MessageMediaData());
         GENERAL.register(new MessageRewardOpening());
+		GENERAL.register(new MessageRepeatCooldowns());
 
 		FTBQuestsEditNetHandler.init();
 	}

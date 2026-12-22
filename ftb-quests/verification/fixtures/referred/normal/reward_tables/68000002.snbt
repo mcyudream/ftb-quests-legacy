@@ -1,0 +1,6 @@
+{
+    title: "Already grouped",
+    loot_size: 1,
+    weight_groups: [{id: 41, name: "Existing group", weight: 12, group_extension: "keep group metadata"}],
+    rewards: [{title: "Existing row", item: "minecraft:gold_ingot", weight: 12, weight_group: 41}]
+}

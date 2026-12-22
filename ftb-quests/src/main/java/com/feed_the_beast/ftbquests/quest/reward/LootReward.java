@@ -1,7 +1,7 @@
 package com.feed_the_beast.ftbquests.quest.reward;
 
-import com.feed_the_beast.ftbquests.gui.GuiRewardNotifications;
 import com.feed_the_beast.ftbquests.quest.Quest;
+import com.feed_the_beast.ftbquests.quest.loot.RewardTable;
 import com.feed_the_beast.ftbquests.quest.loot.WeightedReward;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -33,35 +33,21 @@ public class LootReward extends RandomReward
 	@Override
 	public void claim(EntityPlayerMP player, boolean notify)
 	{
-		if (getTable() == null)
+		RewardTable target = getTable();
+		if (target == null)
 		{
 			return;
 		}
 
-		int totalWeight = getTable().getTotalWeight(true);
+		long totalWeight = target.getTotalWeightLong(true);
+		if (totalWeight <= 0) return;
 
-		if (totalWeight <= 0)
+		for (int i = 0; i < target.lootSize; i++)
 		{
-			return;
-		}
-
-		for (int i = 0; i < getTable().lootSize; i++)
-		{
-			int number = player.world.rand.nextInt(totalWeight) + 1;
-			int currentWeight = getTable().emptyWeight;
-
-			if (currentWeight < number)
+			WeightedReward reward = target.roll(player.world.rand, true, totalWeight);
+			if (reward != null)
 			{
-				for (WeightedReward reward : getTable().rewards)
-				{
-					currentWeight += reward.weight;
-
-					if (currentWeight >= number)
-					{
-						com.feed_the_beast.ftbquests.util.RewardOpening.claim(player,getTable(),reward,notify);
-						break;
-					}
-				}
+				com.feed_the_beast.ftbquests.util.RewardOpening.claim(player, target, reward, notify);
 			}
 		}
 	}

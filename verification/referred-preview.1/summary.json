@@ -1,0 +1,90 @@
+{
+  "based_on": "d1fcb46",
+  "mod_version": "1202.10.0-modern.24-referred.preview.1",
+  "release": false,
+  "jar_sha256": "0b46d698a330f1ba9932765df13c06cf5e357b9b423264f033528f33496e2f4d",
+  "cleanroom": "0.4.0",
+  "java": 25,
+  "unit_tests": {
+    "tests": 97,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "checks": [
+    {
+      "check": "gameplay without Ponder",
+      "run": "ftb-referred-preview1-final-function-040",
+      "side": "client",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.1.jar": "0b46d698a330f1ba9932765df13c06cf5e357b9b423264f033528f33496e2f4d",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ftbquests-acceptance.jar": "fb53afa00643567d6ad305f0e945793ac2ccdc5b15d74851733a4872629b4046"
+      },
+      "result": "FUNCTIONAL_PASS",
+      "detail": "Task screen hand and item capability delivery; inventory/book/chest rejection; fluid selector, flowing and occluded liquid rays, timed observation; generated village; GUI task/reward copies with new IDs, weighted row copy; saved definitions, team progress and claim reloaded"
+    },
+    {
+      "check": "Chinese and English editor and legacy fixture",
+      "run": "ftb-referred-preview1-final-menu-040",
+      "side": "client",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.1.jar": "0b46d698a330f1ba9932765df13c06cf5e357b9b423264f033528f33496e2f4d",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ftbquests-acceptance.jar": "fb53afa00643567d6ad305f0e945793ac2ccdc5b15d74851733a4872629b4046"
+      },
+      "result": "FUNCTIONAL_PASS",
+      "detail": "Chinese/English actual config schema and context-menu translations, all registered core task/reward types, localized boolean/default labels, legacy definition round trip"
+    },
+    {
+      "check": "gameplay with Ponder Legacy",
+      "run": "ftb-referred-preview1-final-ponder-040",
+      "side": "client",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.1.jar": "0b46d698a330f1ba9932765df13c06cf5e357b9b423264f033528f33496e2f4d",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ponder-legacy-1.7.2.jar": "6c2c6ddc9b267750dc498852885f7dabae2e20bfb4f4d5c3ffa2661734f082c1",
+        "ftbquests-acceptance.jar": "fb53afa00643567d6ad305f0e945793ac2ccdc5b15d74851733a4872629b4046"
+      },
+      "result": "FUNCTIONAL_PASS",
+      "detail": "Task screen hand and item capability delivery; inventory/book/chest rejection; fluid selector, flowing and occluded liquid rays, timed observation; generated village; GUI task/reward copies with new IDs, weighted row copy; saved definitions, team progress and claim reloaded"
+    },
+    {
+      "check": "dedicated startup with standalone server compatibility patch",
+      "run": "ftb-referred-preview1-startup-040",
+      "side": "server",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.1.jar": "0b46d698a330f1ba9932765df13c06cf5e357b9b423264f033528f33496e2f4d",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "Cleanroom-0.4.0-Server-Compatibility-1.0.0.jar": "ab21b0b5940e83190cf84a9eb7f266332b7358e1942968b1213fe32260660bbb"
+      },
+      "result": "STARTUP_PASS"
+    },
+    {
+      "check": "dedicated startup with Ponder Legacy",
+      "run": "ftb-referred-preview1-final-server-ponder-040",
+      "side": "server",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.1.jar": "0b46d698a330f1ba9932765df13c06cf5e357b9b423264f033528f33496e2f4d",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ponder-legacy-1.7.2.jar": "6c2c6ddc9b267750dc498852885f7dabae2e20bfb4f4d5c3ffa2661734f082c1"
+      },
+      "result": "STARTUP_PASS"
+    }
+  ]
+}

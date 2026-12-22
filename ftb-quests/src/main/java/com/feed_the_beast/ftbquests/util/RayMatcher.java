@@ -7,6 +7,7 @@ import com.feed_the_beast.ftblib.lib.util.BlockUtils;
 import com.feed_the_beast.ftblib.lib.util.IWithID;
 import com.feed_the_beast.ftblib.lib.util.NBTUtils;
 import com.feed_the_beast.ftblib.lib.util.misc.NameMap;
+import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 
@@ -40,8 +42,11 @@ public class RayMatcher
 		BLOCK_ENTITY_ID("block_entity_id", true, true),
 		BLOCK_ENTITY_CLASS("block_entity_class", true, true),
 		ENTITY_ID("entity_id", false, true),
-		ENTITY_CLASS("entity_class", false, true);
+		ENTITY_CLASS("entity_class", false, true),
+		FLUID("fluid", true, false);
 
+		public static final NameMap<Type> INTERACTION_TYPES = NameMap.createWithBaseTranslationKey(BLOCK_ID, "ftbquests.raymatcher",
+				BLOCK_ID, BLOCK_ENTITY_ID, BLOCK_ENTITY_CLASS, ENTITY_ID, ENTITY_CLASS);
 		public static final NameMap<Type> NAME_MAP = NameMap.createWithBaseTranslationKey(BLOCK_ID, "ftbquests.raymatcher", values());
 
 		private final String name;
@@ -319,6 +324,36 @@ public class RayMatcher
 			default:
 				return false;
 		}
+	}
+
+	/** Liquid matching belongs to observation; keep Interaction's existing block-ID semantics. */
+	public boolean observesLiquid()
+	{
+		return type == Type.FLUID || (type == Type.BLOCK_ID && targetFluid() != null);
+	}
+
+	@Nullable
+	private Fluid targetFluid()
+	{
+		if (match.isEmpty()) return null;
+		try
+		{
+			Block block = Block.getBlockFromName(match);
+			return block == null ? null : ObservationRay.fluidFor(block);
+		}
+		catch (IllegalArgumentException ignored)
+		{
+			return null;
+		}
+	}
+
+	public boolean matchesLiquid(Data data)
+	{
+		if (data == Data.EMPTY || match.isEmpty()) return false;
+		Fluid actual = ObservationRay.fluidFor(data.state.getBlock());
+		if (actual == null) return false;
+		return type == Type.FLUID ? match.equals(actual.getName())
+				: type == Type.BLOCK_ID && actual == targetFluid() && propertiesMatch(data);
 	}
 
 	public boolean propertiesMatch(Data data)

@@ -169,6 +169,14 @@ public final class AcceptanceLocalization
         AcceptanceMod.require(tree.contextMenu instanceof ContextMenu,"Menu did not open: "+scope);
         ContextMenu menu=(ContextMenu)tree.contextMenu;List<String> result=new ArrayList<>();
         for(var item:menu.items){result.add(item.title);auditRaw(item.title,scope);}
+        if (scope.equals("add-task-zh") || scope.equals("canvas-right-click-zh"))
+        {
+            AcceptanceMod.require(!result.contains(FTBQuestsTasks.MISSING.getDisplayName()), "Missing-task placeholder offered for creation: " + scope);
+            AcceptanceMod.require(result.contains(FTBQuestsTasks.CHECKMARK.getDisplayName()), "Checkmark task not offered for creation: " + scope);
+            AcceptanceMod.require(result.contains(FTBQuestsTasks.FIND_STRUCTURE.getDisplayName()), "Generated structure task not offered for creation: " + scope);
+        }
+        if (scope.equals("add-reward-zh"))
+            AcceptanceMod.require(!result.contains(FTBQuestsRewards.MISSING.getDisplayName()), "Missing-reward placeholder offered for creation");
         menus.put(scope,result);
     }
     private void language(String language)

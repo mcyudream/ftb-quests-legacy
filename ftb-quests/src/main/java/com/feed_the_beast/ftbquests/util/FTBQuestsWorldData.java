@@ -128,7 +128,29 @@ public class FTBQuestsWorldData implements IConfigCallback
 	public static void onServerTick(net.minecraftforge.fml.common.gameevent.TickEvent.ServerTickEvent event)
 	{
 		if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END && ServerQuestFile.INSTANCE != null)
+		{
 			ServerQuestFile.INSTANCE.savePendingEditsIfDue();
+			if (INSTANCE != null && Universe.loaded() && INSTANCE.universe.server.getTickCounter() % 20 == 0)
+			{
+				INSTANCE.updateRepeatCooldowns(ServerQuestFile.INSTANCE);
+			}
+		}
+	}
+
+	private boolean hadRepeatCooldowns;
+
+	private void updateRepeatCooldowns(ServerQuestFile file)
+	{
+		List<Quest> quests = new ArrayList<>();
+		for (Chapter chapter : file.chapters)
+			for (Quest quest : chapter.quests)
+				if (quest.hasRepeatCooldown() && !quest.invalid) quests.add(quest);
+		if (!quests.isEmpty() || hadRepeatCooldowns)
+		{
+			long now = System.currentTimeMillis();
+			for (ServerQuestData data : file.getAllData()) data.tickRepeatCooldowns(quests, now);
+		}
+		hadRepeatCooldowns = !quests.isEmpty();
 	}
 
 	@SubscribeEvent

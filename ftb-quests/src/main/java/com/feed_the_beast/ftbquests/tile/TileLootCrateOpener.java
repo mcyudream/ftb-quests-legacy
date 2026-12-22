@@ -122,53 +122,36 @@ public class TileLootCrateOpener extends TileBase implements IItemHandler
 			return stack;
 		}
 
-		int totalWeight = crate.table.getTotalWeight(true);
 		EntityPlayerMP player = owner == null ? null : world.getMinecraftServer().getPlayerList().getPlayerByUUID(owner);
+		long totalWeight = crate.table.getTotalWeightLong(true);
 		boolean update = false;
 
 		if (totalWeight > 0)
 		{
 			for (int j = 0; j < stack.getCount() * crate.table.lootSize; j++)
 			{
-				int number = world.rand.nextInt(totalWeight) + 1;
-				int currentWeight = crate.table.emptyWeight;
+				WeightedReward reward = crate.table.roll(world.rand, true, totalWeight);
+				if (reward == null) continue;
 
-				if (currentWeight < number)
+				List<ItemStack> stacks = new ArrayList<>();
+				if (reward.reward.automatedClaimPre(this, stacks, world.rand, owner, player))
 				{
-					for (WeightedReward reward : crate.table.rewards)
+					update = true;
+					if (!simulate)
 					{
-						currentWeight += reward.weight;
-
-						if (currentWeight >= number)
+						for (ItemStack stack1 : stacks)
 						{
-							List<ItemStack> stacks = new ArrayList<>();
-
-							if (reward.reward.automatedClaimPre(this, stacks, world.rand, owner, player))
+							ItemEntry entry = ItemEntry.get(stack1);
+							for (ItemEntryWithCount entry1 : items)
 							{
-								update = true;
-
-								if (!simulate)
+								if (entry1.entry.equalsEntry(entry))
 								{
-									for (ItemStack stack1 : stacks)
-									{
-										ItemEntry entry = ItemEntry.get(stack1);
-
-										for (ItemEntryWithCount entry1 : items)
-										{
-											if (entry1.entry.equalsEntry(entry))
-											{
-												entry1.count += stack1.getCount();
-												return ItemStack.EMPTY;
-											}
-										}
-
-										items.add(new ItemEntryWithCount(entry, stack1.getCount()));
-										reward.reward.automatedClaimPost(this, owner, player);
-									}
+									entry1.count += stack1.getCount();
+									return ItemStack.EMPTY;
 								}
 							}
-
-							break;
+							items.add(new ItemEntryWithCount(entry, stack1.getCount()));
+							reward.reward.automatedClaimPost(this, owner, player);
 						}
 					}
 				}

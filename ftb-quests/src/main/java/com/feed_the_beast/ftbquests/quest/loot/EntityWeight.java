@@ -2,6 +2,7 @@ package com.feed_the_beast.ftbquests.quest.loot;
 
 import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
+import com.feed_the_beast.ftbquests.util.TrackedNBT;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.nbt.NBTTagCompound;
@@ -32,7 +33,7 @@ public class EntityWeight
 
 	public void writeData(NBTTagCompound nbt)
 	{
-		com.feed_the_beast.ftbquests.util.TrackedNBT.mergeMissing(nbt, extensionData);
+		TrackedNBT.mergeMissing(nbt, extensionData);
 		nbt.setInteger("passive", passive);
 		nbt.setInteger("monster", monster);
 		nbt.setInteger("boss", boss);
@@ -40,28 +41,19 @@ public class EntityWeight
 
 	public void readData(NBTTagCompound input)
 	{
-		com.feed_the_beast.ftbquests.util.TrackedNBT nbt = new com.feed_the_beast.ftbquests.util.TrackedNBT(input);
-		passive = nbt.getInteger("passive");
-
-		if (passive == 0)
-		{
-			passive = nbt.getInteger("#passive");
-		}
-
-		monster = nbt.getInteger("monster");
-
-		if (monster == 0)
-		{
-			monster = nbt.getInteger("#monster");
-		}
-
-		boss = nbt.getInteger("boss");
-
-		if (boss == 0)
-		{
-			boss = nbt.getInteger("#boss");
-		}
+		TrackedNBT nbt = new TrackedNBT(input);
+		passive = readWeight(nbt, "passive");
+		monster = readWeight(nbt, "monster");
+		boss = readWeight(nbt, "boss");
 		extensionData = nbt.unknown();
+	}
+
+	private static int readWeight(TrackedNBT nbt, String key)
+	{
+		int weight = nbt.getInteger(key);
+		// Consume both spellings so a preset setting a weight to 0 cannot revive an old alias.
+		int legacy = nbt.getInteger("#" + key);
+		return weight == 0 ? legacy : weight;
 	}
 
 	public void writeNetData(DataOut data)

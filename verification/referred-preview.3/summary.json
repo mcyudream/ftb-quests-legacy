@@ -1,0 +1,322 @@
+{
+  "version": "1202.10.0-modern.24-referred.preview.3",
+  "type": "prerelease",
+  "source_baseline": "d1fcb464d314677d88ac8e90843f4f0679731494",
+  "referred_quests_reference": "1163a73d4ed970e3be9cfef6d0e80259f8133219",
+  "checked_at": "2026-12-22T08:47:31-05:00",
+  "cleanroom": "0.4.0",
+  "java": "Temurin 25.0.5+8",
+  "jar": {
+    "file": "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar",
+    "bytes": 1573810,
+    "sha256": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227"
+  },
+  "junit": {
+    "tests": 110,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "older_source_copy": {
+    "version": "1202.10.0-modern.20",
+    "junit": {
+      "tests": 111,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "acceptance_compiles": true,
+    "installation_jar_built": false
+  },
+  "limitations": [
+    "Current members’ outstanding rewards defer repeat; no held-reward carryover yet.",
+    "Existing FTB Quests book/claims are used; no Referred Quests data importer."
+  ],
+  "checks": [
+    {
+      "check": "Cooldown and reward editor/client sync, zh_cn, no Ponder",
+      "run": "referred3-final-repeatcooldowns",
+      "phase": null,
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "client",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": false,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Manual/claim-all/choice/auto/collector, duplicate claims, admin and legacy resets, login resync, waiting UI and rewardless timer",
+        "video": false,
+        "ponder": false,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Cooldown and reward editor/client sync, en_us, with Ponder",
+      "run": "referred3-final-ponder-client",
+      "phase": null,
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ponder-legacy-1.7.2.jar": "6c2c6ddc9b267750dc498852885f7dabae2e20bfb4f4d5c3ffa2661734f082c1",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "client",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": false,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Manual/claim-all/choice/auto/collector, duplicate claims, admin and legacy resets, login resync, waiting UI and rewardless timer",
+        "video": false,
+        "ponder": true,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Preview 1 gameplay and progress compatibility",
+      "run": "referred3-final-referred",
+      "phase": null,
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "client",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": false,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Task screen hand and item capability delivery; inventory/book/chest rejection; fluid selector, flowing and occluded liquid rays, timed observation; generated village; GUI task/reward copies with new IDs, weighted row copy; saved definitions, team progress and claim reloaded",
+        "video": false,
+        "ponder": false,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Preview 2 reward groups and crate presets",
+      "run": "referred3-final-referredrewards",
+      "phase": null,
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "client",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": false,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Reward-table editor: group equal weights, rename, shared weight, join/leave, grouped clipboard, manual rarity presets; complete book sync, edit packet and disk reload; random/all-table rewards, loot reward, hand-opened crate and automated opener",
+        "video": false,
+        "ponder": false,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Quest authoring localization and unavailable-type menu",
+      "run": "referred3-final-localization",
+      "phase": null,
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "client",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": false,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Chinese/English actual config schema and context-menu translations, all registered core task/reward types, localized boolean/default labels, legacy definition round trip",
+        "video": false,
+        "ponder": false,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Legacy reward opening and claim regressions",
+      "run": "referred3-final-opening",
+      "phase": null,
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "client",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": false,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Reward chest, reel and result; real server claims and crate use; duplicate claims, exact quantities, XP, commands, batch, empty/only-one, early close, skip, queued GUI, settings, automatic path, small layout and definition roundtrip",
+        "video": false,
+        "ponder": false,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Dedicated save of staggered claims, no Ponder",
+      "run": "referred3-final-server",
+      "phase": "seed",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "Cleanroom-0.4.0-Server-Compatibility-1.0.0.jar": "ab21b0b5940e83190cf84a9eb7f266332b7358e1942968b1213fe32260660bbb",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "server",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": true,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Dedicated server wrote an unfinished reward run with one offline deadline",
+        "video": false,
+        "ponder": false,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Dedicated restart, wait for offline choice, and safe reset, no Ponder",
+      "run": "referred3-final-server",
+      "phase": "reload",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "Cleanroom-0.4.0-Server-Compatibility-1.0.0.jar": "ab21b0b5940e83190cf84a9eb7f266332b7358e1942968b1213fe32260660bbb",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "server",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": true,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Dedicated reboot preserved claims/deadlines and waited for offline choice before ticking a safe reset",
+        "video": false,
+        "ponder": false,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Dedicated save of staggered claims, with Ponder",
+      "run": "referred3-final-ponder-server",
+      "phase": "seed",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ponder-legacy-1.7.2.jar": "6c2c6ddc9b267750dc498852885f7dabae2e20bfb4f4d5c3ffa2661734f082c1",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "server",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": true,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Dedicated server wrote an unfinished reward run with one offline deadline",
+        "video": false,
+        "ponder": true,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    },
+    {
+      "check": "Dedicated restart, wait for offline choice, and safe reset, with Ponder",
+      "run": "referred3-final-ponder-server",
+      "phase": "reload",
+      "installer_sha256": "882435d851a51e14b802e0a9384e4a05cfbb3890fca435c40c494af75e5a166f",
+      "jars": {
+        "FTBQuests-1202.10.0-modern.24-referred.preview.3.jar": "5b27426599a174cab477df703d0eea02f9d8aedf5e1f0efdd626d84a1d26f227",
+        "FTB-Library-NovaEng-5.5.4-modern.9.jar": "f9ba57f74d470745c21fac0107794eafc00740beb457e87b07d045a7af0d1d49",
+        "FTB-Utilities-NovaEng-5.5.1-modern.3.jar": "a35b17f1d2afbf43d95e1e766caec8fb455cedb04e37d3f7da754fc4316aa6e5",
+        "ItemFilters-1.0.4.2.jar": "cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b",
+        "ponder-legacy-1.7.2.jar": "6c2c6ddc9b267750dc498852885f7dabae2e20bfb4f4d5c3ffa2661734f082c1",
+        "ftbquests-acceptance.jar": "4531c61b27e0a9d5362b2ba0dc3d905c8f29dad02a0dd55c93c4780696373e94"
+      },
+      "cleanroom": "0.4.0",
+      "side": "server",
+      "exit": 0,
+      "loader_version_seen": true,
+      "server_ready": true,
+      "timed_out": false,
+      "gameplay_report": {
+        "result": "PASS",
+        "cleanroom": "0.4.0",
+        "detail": "Dedicated reboot preserved claims/deadlines and waited for offline choice before ticking a safe reset",
+        "video": false,
+        "ponder": true,
+        "zs": false
+      },
+      "result": "FUNCTIONAL_PASS"
+    }
+  ]
+}

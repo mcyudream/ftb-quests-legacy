@@ -51,6 +51,7 @@ public class ClientQuestFile extends QuestFile
 	public final Object2IntMap<UUID> playerTeams;
 	public final IntOpenHashSet pinnedQuests;
 	public final ClientEditSync editSync = new ClientEditSync();
+	public final QuestEntryClipboard entryClipboard = new QuestEntryClipboard();
 	private com.feed_the_beast.ftbquests.quest.QuestObjectBase creatingObject;
 
 	public ClientQuestFile()

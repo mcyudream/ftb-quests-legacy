@@ -19,10 +19,10 @@ import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.QuestFile;
 import com.feed_the_beast.ftbquests.quest.QuestObjectBase;
 import com.feed_the_beast.ftbquests.quest.QuestObjectType;
-import com.feed_the_beast.ftbquests.quest.reward.FTBQuestsRewards;
 import com.feed_the_beast.ftbquests.quest.reward.Reward;
 import com.feed_the_beast.ftbquests.quest.reward.RewardType;
 import com.feed_the_beast.ftbquests.util.SNBTTagCompound;
+import com.feed_the_beast.ftbquests.util.TrackedNBT;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -32,17 +32,62 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 
 /**
  * @author LatvianModder
  */
 public final class RewardTable extends QuestObjectBase
 {
+	private static final String WEIGHT_GROUPS = "weight_groups";
+	private static final int HAS_WEIGHT_GROUPS = 8;
+
+	/** Identified only within this table. A group supplies one weight per member, not one shared ticket. */
+	public static final class WeightGroup
+	{
+		private final int id;
+		private String name;
+		private int weight;
+		private NBTTagCompound extensionData = new NBTTagCompound();
+
+		private WeightGroup(int id, String name, int weight)
+		{
+			this.id = id;
+			configure(name, weight);
+		}
+
+		private void configure(String name, int weight)
+		{
+			this.name = name.trim();
+			this.weight = Math.max(1, weight);
+		}
+
+		public int getId() { return id; }
+		public String getName() { return name; }
+		public int getWeight() { return weight; }
+
+		private NBTTagCompound writeData()
+		{
+			NBTTagCompound nbt = new SNBTTagCompound();
+			TrackedNBT.mergeMissing(nbt, extensionData);
+			nbt.setInteger("id", id);
+			if (!name.isEmpty()) nbt.setString("name", name);
+			nbt.setInteger("weight", weight);
+			return nbt;
+		}
+	}
+
 	public final QuestFile file;
 	public final List<WeightedReward> rewards;
+	private final Map<Integer, WeightGroup> weightGroups = new LinkedHashMap<>();
 	public final Quest fakeQuest;
 	public int emptyWeight;
 	public int lootSize;
@@ -74,16 +119,127 @@ public final class RewardTable extends QuestObjectBase
 		return file;
 	}
 
+	public Collection<WeightGroup> getWeightGroups()
+	{
+		return Collections.unmodifiableCollection(weightGroups.values());
+	}
+
+	public WeightGroup addWeightGroup(String name, int weight)
+	{
+		int id = 1;
+		while (weightGroups.containsKey(id)) id++;
+		WeightGroup group = new WeightGroup(id, name, weight);
+		weightGroups.put(id, group);
+		return group;
+	}
+
+	public void editWeightGroup(WeightGroup group, String name, int weight)
+	{
+		checkWeightGroup(group);
+		group.configure(name, weight);
+	}
+
+	public void setWeightGroup(WeightedReward row, @Nullable WeightGroup group)
+	{
+		if (!rewards.contains(row)) throw new IllegalArgumentException("Reward row belongs to a different table");
+		if (group != null) checkWeightGroup(group);
+		row.setWeightGroup(group);
+	}
+
+	public void removeWeightGroup(WeightGroup group)
+	{
+		checkWeightGroup(group);
+		for (WeightedReward row : rewards)
+		{
+			if (row.getWeightGroup() == group) row.setWeightGroup(null);
+		}
+		weightGroups.remove(group.id);
+	}
+
+	/** An opt-in organization pass. Existing groups, row order and odds stay unchanged. */
+	public void groupEqualWeights()
+	{
+		Map<Integer, List<WeightedReward>> loose = new LinkedHashMap<>();
+		for (WeightedReward row : rewards)
+		{
+			if (row.getWeightGroup() == null) loose.computeIfAbsent(row.getWeight(), w -> new ArrayList<>()).add(row);
+		}
+		loose.forEach((weight, rows) -> {
+			if (rows.size() < 2) return;
+			WeightGroup group = addWeightGroup("", weight);
+			for (WeightedReward row : rows) row.setWeightGroup(group);
+		});
+	}
+
+	private void checkWeightGroup(WeightGroup group)
+	{
+		if (weightGroups.get(group.id) != group) throw new IllegalArgumentException("Weight group belongs to a different table");
+	}
+
+	/** Legacy int API. Use {@link #getTotalWeightLong(boolean)} for large tables. */
 	public int getTotalWeight(boolean includeEmpty)
 	{
-		int w = includeEmpty ? emptyWeight : 0;
+		return (int) Math.min(Integer.MAX_VALUE, getTotalWeightLong(includeEmpty));
+	}
+
+	public long getTotalWeightLong(boolean includeEmpty)
+	{
+		long w = includeEmpty ? Math.max(0, emptyWeight) : 0;
 
 		for (WeightedReward r : rewards)
 		{
-			w += r.weight;
+			w += r.getWeight();
 		}
 
 		return w;
+	}
+
+	/** Picks one row, or null for the empty outcome. Keep legacy RNG draws for int-sized tables. */
+	@Nullable
+	public WeightedReward roll(Random random, boolean includeEmpty)
+	{
+		return roll(random, includeEmpty, getTotalWeightLong(includeEmpty));
+	}
+
+	/** Reuse the total from this table and empty policy when drawing a batch. */
+	@Nullable
+	public WeightedReward roll(Random random, boolean includeEmpty, long total)
+	{
+		if (total <= 0) return null;
+		long ticket = total <= Integer.MAX_VALUE ? random.nextInt((int) total) : random.nextLong(total);
+		ticket -= includeEmpty ? Math.max(0, emptyWeight) : 0;
+		if (ticket < 0) return null;
+
+		for (WeightedReward row : rewards)
+		{
+			ticket -= row.getWeight();
+			if (ticket < 0) return row;
+		}
+		return null;
+	}
+
+	private void writeWeightGroups(NBTTagCompound nbt)
+	{
+		if (weightGroups.isEmpty()) return;
+		NBTTagList list = new NBTTagList();
+		for (WeightGroup group : weightGroups.values()) list.appendTag(group.writeData());
+		nbt.setTag(WEIGHT_GROUPS, list);
+	}
+
+	private void readWeightGroups(@Nullable NBTTagCompound nbt)
+	{
+		weightGroups.clear();
+		if (nbt == null) return;
+		NBTTagList list = nbt.getTagList(WEIGHT_GROUPS, Constants.NBT.TAG_COMPOUND);
+		for (int i = 0; i < list.tagCount(); i++)
+		{
+			TrackedNBT entry = new TrackedNBT(list.getCompoundTagAt(i));
+			int id = entry.getInteger("id");
+			if (id <= 0 || weightGroups.containsKey(id)) continue;
+			WeightGroup group = new WeightGroup(id, entry.getString("name"), entry.getInteger("weight"));
+			group.extensionData = entry.unknown();
+			weightGroups.put(id, group);
+		}
 	}
 
 	@Override
@@ -113,22 +269,12 @@ public final class RewardTable extends QuestObjectBase
 		for (WeightedReward reward : rewards)
 		{
 			NBTTagCompound nbt1 = new SNBTTagCompound();
-			reward.reward.writeData(nbt1);
-
-			if (reward.reward.getType() != FTBQuestsRewards.ITEM)
-			{
-				nbt1.setString("type", reward.reward.getTypeForNBT());
-			}
-
-			if (reward.weight > 1)
-			{
-				nbt1.setInteger("weight", reward.weight);
-			}
-
+			reward.writeData(nbt1);
 			list.appendTag(nbt1);
 		}
 
 		nbt.setTag("rewards", list);
+		writeWeightGroups(nbt);
 
 		if (lootCrate != null)
 		{
@@ -147,18 +293,19 @@ public final class RewardTable extends QuestObjectBase
 		hideTooltip = nbt.getBoolean("hide_tooltip");
 		useTitle = nbt.getBoolean("use_title");
 
+		readWeightGroups(nbt);
 		rewards.clear();
 		NBTTagList list = nbt.getTagList("rewards", Constants.NBT.TAG_COMPOUND);
 
 		for (int i = 0; i < list.tagCount(); i++)
 		{
 			NBTTagCompound nbt1 = list.getCompoundTagAt(i);
-			Reward reward = RewardType.createReward(fakeQuest, nbt1.getString("type"));
+			WeightedReward reward = WeightedReward.readData(fakeQuest, nbt1);
 
 			if (reward != null)
 			{
-				reward.readDataPreservingUnknown(nbt1);
-				rewards.add(new WeightedReward(reward, nbt1.getInteger("weight")));
+				reward.setWeightGroup(weightGroups.get(nbt1.getInteger("weight_group")));
+				rewards.add(reward);
 			}
 		}
 
@@ -181,14 +328,23 @@ public final class RewardTable extends QuestObjectBase
 		flags = Bits.setFlag(flags, 1, hideTooltip);
 		flags = Bits.setFlag(flags, 2, useTitle);
 		flags = Bits.setFlag(flags, 4, lootCrate != null);
+		boolean grouped = !weightGroups.isEmpty();
+		flags = Bits.setFlag(flags, HAS_WEIGHT_GROUPS, grouped);
 		data.writeVarInt(flags);
+		if (grouped)
+		{
+			NBTTagCompound nbt = new NBTTagCompound();
+			writeWeightGroups(nbt);
+			data.writeNBT(nbt);
+		}
 		data.writeVarInt(rewards.size());
 
 		for (WeightedReward reward : rewards)
 		{
 			data.writeVarInt(RewardType.getRegistry().getID(reward.reward.getType()));
 			reward.reward.writeNetData(data);
-			data.writeVarInt(reward.weight);
+			data.writeVarInt(reward.getWeight());
+			if (grouped) data.writeVarInt(reward.getWeightGroupId());
 		}
 
 		if (lootCrate != null)
@@ -207,6 +363,8 @@ public final class RewardTable extends QuestObjectBase
 		hideTooltip = Bits.getFlag(flags, 1);
 		useTitle = Bits.getFlag(flags, 2);
 		boolean hasCrate = Bits.getFlag(flags, 4);
+		boolean grouped = Bits.getFlag(flags, HAS_WEIGHT_GROUPS);
+		readWeightGroups(grouped ? data.readNBT() : null);
 		rewards.clear();
 		int s = data.readVarInt();
 
@@ -216,7 +374,9 @@ public final class RewardTable extends QuestObjectBase
 			Reward reward = type.provider.create(fakeQuest);
 			reward.readNetData(data);
 			int w = data.readVarInt();
-			rewards.add(new WeightedReward(reward, w));
+			WeightedReward row = new WeightedReward(reward, w);
+			if (grouped) row.setWeightGroup(weightGroups.get(data.readVarInt()));
+			rewards.add(row);
 		}
 
 		lootCrate = null;
@@ -345,7 +505,7 @@ public final class RewardTable extends QuestObjectBase
 			return;
 		}
 
-		int totalWeight = getTotalWeight(includeEmpty);
+		long totalWeight = getTotalWeightLong(includeEmpty);
 
 		if (includeWeight && includeEmpty && emptyWeight > 0)
 		{
@@ -376,7 +536,7 @@ public final class RewardTable extends QuestObjectBase
 
 			if (includeWeight)
 			{
-				list.add(TextFormatting.GRAY + "- " + r.reward.getTitle() + TextFormatting.DARK_GRAY + " [" + WeightedReward.chanceString(r.weight, totalWeight) + "]");
+				list.add(TextFormatting.GRAY + "- " + r.reward.getTitle() + TextFormatting.DARK_GRAY + " [" + WeightedReward.chanceString(r.getWeight(), totalWeight) + "]");
 			}
 			else
 			{

@@ -30,6 +30,9 @@ public final class AcceptanceMod
             else if (Boolean.getBoolean("ftbquests.acceptance.creation")) AcceptanceCreation.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.douyin")) AcceptanceDouyin.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.localization")) AcceptanceLocalization.install();
+            else if (Boolean.getBoolean("ftbquests.acceptance.referred")) AcceptanceReferred.install();
+            else if (Boolean.getBoolean("ftbquests.acceptance.referredrewards")) AcceptanceReferredRewards.install();
+            else if (Boolean.getBoolean("ftbquests.acceptance.repeatcooldowns")) AcceptanceRepeatClient.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.ponderlinks")) AcceptancePonderLinks.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.opening")) AcceptanceOpening.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.bilibili")) AcceptanceBilibili.install();
@@ -41,6 +44,12 @@ public final class AcceptanceMod
     }
     @Mod.EventHandler public void started(FMLServerStartedEvent event)
     {
+        if (FMLCommonHandler.instance().getSide().isServer() && Boolean.getBoolean("ftbquests.acceptance.repeatcooldowns"))
+        {
+            var server = FMLCommonHandler.instance().getMinecraftServerInstance();
+            server.addScheduledTask(() -> AcceptanceRepeatServer.start(server));
+            return;
+        }
         if(!Boolean.getBoolean("ftbquests.acceptance.server")) return;
         var server=FMLCommonHandler.instance().getMinecraftServerInstance();
         server.addScheduledTask(() -> {

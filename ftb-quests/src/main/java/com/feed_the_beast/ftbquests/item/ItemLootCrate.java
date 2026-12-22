@@ -2,11 +2,11 @@ package com.feed_the_beast.ftbquests.item;
 
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
-import com.feed_the_beast.ftbquests.gui.GuiRewardNotifications;
 import com.feed_the_beast.ftbquests.quest.QuestFile;
 import com.feed_the_beast.ftbquests.quest.loot.LootCrate;
 import com.feed_the_beast.ftbquests.quest.loot.RewardTable;
 import com.feed_the_beast.ftbquests.quest.loot.WeightedReward;
+import com.feed_the_beast.ftbquests.util.RewardOpening;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.creativetab.CreativeTabs;
@@ -62,35 +62,23 @@ public class ItemLootCrate extends Item
 
 		if (!world.isRemote)
 		{
-			try(com.feed_the_beast.ftbquests.util.RewardOpening.Session opening=com.feed_the_beast.ftbquests.util.RewardOpening.begin((EntityPlayerMP)player,crate.table,size))
+			try (RewardOpening.Session opening = RewardOpening.begin((EntityPlayerMP) player, crate.table, size))
 			{
-			int totalWeight = crate.table.getTotalWeight(true);
-
-			if (totalWeight > 0)
-			{
-				for (int j = 0; j < size * crate.table.lootSize; j++)
+				long totalWeight = crate.table.getTotalWeightLong(true);
+				if (totalWeight > 0)
 				{
-					int number = player.world.rand.nextInt(totalWeight) + 1;
-					int currentWeight = crate.table.emptyWeight;
-
-					if (currentWeight < number)
+					for (int j = 0; j < size * crate.table.lootSize; j++)
 					{
-						for (WeightedReward reward : crate.table.rewards)
+						WeightedReward reward = crate.table.roll(world.rand, true, totalWeight);
+						if (reward != null)
 						{
-							currentWeight += reward.weight;
-
-							if (currentWeight >= number)
-							{
-								com.feed_the_beast.ftbquests.util.RewardOpening.claim((EntityPlayerMP)player,crate.table,reward,true);
-								break;
-							}
+							RewardOpening.claim((EntityPlayerMP) player, crate.table, reward, true);
 						}
 					}
 				}
-			}
 
-			world.playSound(null, player.posX, player.posY, player.posZ, SoundEvents.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 0.8F, 0.8F + world.rand.nextFloat() * 0.4F);
-			stack.shrink(size);
+				world.playSound(null, player.posX, player.posY, player.posZ, SoundEvents.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 0.8F, 0.8F + world.rand.nextFloat() * 0.4F);
+				stack.shrink(size);
 			}
 		}
 		else

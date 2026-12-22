@@ -9,12 +9,16 @@ import com.feed_the_beast.ftblib.lib.gui.SimpleTextButton;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.WidgetType;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiButtonListBase;
+import com.feed_the_beast.ftblib.lib.gui.misc.GuiSelectFluid;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.InvUtils;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
 import com.feed_the_beast.ftbquests.quest.task.ItemTask;
+import com.feed_the_beast.ftbquests.quest.task.MissingTask;
+import com.feed_the_beast.ftbquests.quest.task.ObservationTask;
+import com.feed_the_beast.ftbquests.util.RayMatcher;
 import com.feed_the_beast.ftbquests.quest.task.Task;
 import com.feed_the_beast.ftbquests.quest.task.TaskData;
 import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
@@ -26,6 +30,8 @@ import com.latmod.mods.itemfilters.item.ItemFiltersItems;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraft.util.text.TextFormatting;
 
 import javax.annotation.Nullable;
@@ -158,9 +164,37 @@ public class ButtonTask extends Button
 				}
 			}
 
+			if (task instanceof ObservationTask observation)
+			{
+				contextMenu.add(new ContextMenuItem(I18n.format("ftbquests.task.ftbquests.observation.select_fluid"), GuiIcons.SETTINGS,
+						() -> openObservationFluidSelector(observation)));
+			}
+			if (!(task instanceof MissingTask))
+			{
+				contextMenu.add(new ContextMenuItem(I18n.format("ftbquests.clipboard.copy_task"), GuiIcons.ADD,
+						() -> treeGui.file.entryClipboard.copyTask(task)));
+			}
 			GuiQuestTree.addObjectMenuItems(contextMenu, getGui(), task);
 			getGui().openContextMenu(contextMenu);
 		}
+	}
+
+	private void openObservationFluidSelector(ObservationTask observation)
+	{
+		new GuiSelectFluid(treeGui, () -> FluidRegistry.WATER, fluid -> {
+			observation.matcher.type = RayMatcher.Type.FLUID;
+			observation.matcher.match = fluid.getName();
+			MessageEditObject.send(observation);
+		})
+		{
+			@Override
+			public void addButtons(Panel panel)
+			{
+				super.addButtons(panel);
+				panel.widgets.removeIf(widget -> !(widget.getIngredientUnderMouse() instanceof FluidStack stack)
+						|| !stack.getFluid().canBePlacedInWorld());
+			}
+		}.openGui();
 	}
 
 	@Override

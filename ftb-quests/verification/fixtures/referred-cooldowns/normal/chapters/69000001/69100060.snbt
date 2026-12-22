@@ -1,0 +1,8 @@
+{
+    title: "Legacy choice repeat",
+    x: 6.0d, y: 0.0d,
+    tasks: [{ uid: "69100061", type: "checkmark" }],
+    rewards: [
+        { uid: "69100062", type: "repeatable_choice", table: 0 }
+    ]
+}

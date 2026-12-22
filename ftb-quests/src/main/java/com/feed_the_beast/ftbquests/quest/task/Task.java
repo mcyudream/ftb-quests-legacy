@@ -160,6 +160,7 @@ public abstract class Task extends QuestObject
 	{
 		if (type.reset) data.taskStates.put(id, new net.minecraft.nbt.NBTTagCompound());
 		data.getTaskData(this).setProgress(type.reset ? 0L : getMaxProgress());
+		if (type.reset && quest.hasRepeatCooldown() && !quest.isComplete(data)) data.clearRepeatCooldown(quest.id);
 	}
 
 	@Override
@@ -261,6 +262,12 @@ public abstract class Task extends QuestObject
 	public boolean canInsertItem()
 	{
 		return false;
+	}
+
+	/** Whether the shared Quest Chest may route items to this task. */
+	public boolean canInsertItemFromQuestChest()
+	{
+		return canInsertItem();
 	}
 
 	public boolean consumesResources()

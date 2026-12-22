@@ -131,7 +131,9 @@ public abstract class Reward extends QuestObjectBase
 	public void getConfig(ConfigGroup config)
 	{
 		super.getConfig(config);
-		config.addEnum("team", () -> team, v -> team = v, EnumTristate.NAME_MAP).setDisplayName(new TextComponentTranslation("ftbquests.reward.team_reward")).setCanEdit(!quest.canRepeat);
+		config.addEnum("team", () -> team, v -> team = v, EnumTristate.NAME_MAP)
+				.setDisplayName(new TextComponentTranslation("ftbquests.reward.team_reward"))
+				.setCanEdit(!quest.canRepeat || (quest.hasRepeatCooldown() && !resetsQuestAfterClaim()));
 		config.addEnum("autoclaim", () -> autoclaim, v -> autoclaim = v, RewardAutoClaim.NAME_MAP).setDisplayName(new TextComponentTranslation("ftbquests.reward.autoclaim"));
 	}
 
@@ -195,7 +197,7 @@ public abstract class Reward extends QuestObjectBase
 
 	public final boolean isTeamReward()
 	{
-		return quest.canRepeat || resetsQuestAfterClaim() || team.get(quest.chapter.file.defaultRewardTeam);
+		return (quest.canRepeat && !quest.hasRepeatCooldown()) || resetsQuestAfterClaim() || team.get(quest.chapter.file.defaultRewardTeam);
 	}
 
 	public final RewardAutoClaim getAutoClaimType()

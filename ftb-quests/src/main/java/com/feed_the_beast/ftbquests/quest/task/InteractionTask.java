@@ -62,7 +62,7 @@ public class InteractionTask extends Task
 	public void getConfig(ConfigGroup config)
 	{
 		super.getConfig(config);
-		config.addEnum("type", () -> matcher.type, v -> matcher.type = v, RayMatcher.Type.NAME_MAP);
+		config.addEnum("type", () -> matcher.type, v -> matcher.type = v, RayMatcher.Type.INTERACTION_TYPES);
 		config.addString("match", () -> matcher.match, v -> matcher.match = v, "");
 		config.addString("properties", matcher::getPropertyString, matcher::setPropertyString, "");
 	}

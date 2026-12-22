@@ -111,7 +111,7 @@ public class TileQuestChest extends TileWithTeam implements IItemHandler, IConfi
 				{
 					for (Task task : quest.tasks)
 					{
-						if (task.canInsertItem() && !task.isComplete(data) && task.canStart(data))
+						if (task.canInsertItemFromQuestChest() && !task.isComplete(data) && task.canStart(data))
 						{
 							stack = data.getTaskData(task).insertItem(stack, false, simulate, player);
 

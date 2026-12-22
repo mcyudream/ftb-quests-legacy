@@ -1,0 +1,10 @@
+{
+    title: "Collector claim",
+    x: 4.0d, y: 0.0d,
+    can_repeat: true,
+    repeat_cooldown: 30,
+    tasks: [{ uid: "69100041", type: "checkmark" }],
+    rewards: [
+        { uid: "69100042", type: "item", item: "minecraft:coal", team_reward: false }
+    ]
+}

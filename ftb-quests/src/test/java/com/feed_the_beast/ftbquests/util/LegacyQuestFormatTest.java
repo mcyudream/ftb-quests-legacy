@@ -2,11 +2,21 @@ package com.feed_the_beast.ftbquests.util;
 
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.FTBQuestsCommon;
+import com.feed_the_beast.ftbquests.client.QuestEntryClipboard;
+import com.feed_the_beast.ftbquests.quest.loot.LootCrate;
+import com.feed_the_beast.ftbquests.quest.loot.LootCratePreset;
+import com.feed_the_beast.ftbquests.quest.loot.RewardTable;
+import com.feed_the_beast.ftbquests.quest.loot.WeightedReward;
+import com.feed_the_beast.ftblib.lib.io.DataIn;
+import com.feed_the_beast.ftblib.lib.io.DataOut;
 import com.feed_the_beast.ftbquests.quest.*;
 import com.feed_the_beast.ftbquests.quest.task.*;
 import com.feed_the_beast.ftbquests.quest.reward.*;
 import com.feed_the_beast.ftblib.lib.data.ForgeTeam;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Bootstrap;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.*;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
@@ -34,7 +44,13 @@ class LegacyQuestFormatTest
         FTBQuestsTasks.MISSING = new TaskType(MissingTask::new).setRegistryName("ftbquests:missing_task");
         FTBQuestsRewards.MISSING = new RewardType(MissingReward::new).setRegistryName("ftbquests:missing_reward");
         FTBQuestsRewards.RANDOM = new RewardType(RandomReward::new).setRegistryName("ftbquests:random");
-        TaskType.getRegistry().registerAll(FTBQuestsTasks.KILL, FTBQuestsTasks.CHECKMARK, FTBQuestsTasks.MISSING);
+        FTBQuestsTasks.ITEM = new TaskType(ItemTask::new).setRegistryName("ftbquests:item");
+        FTBQuestsTasks.OBSERVATION = new TaskType(ObservationTask::new).setRegistryName("ftbquests:observation");
+        FTBQuestsTasks.FIND_STRUCTURE = new TaskType(FindStructureTask::new).setRegistryName("ftbquests:find_structure");
+        FTBQuestsRewards.ITEM = new RewardType(ItemReward::new).setRegistryName("ftbquests:item");
+        TaskType.getRegistry().registerAll(FTBQuestsTasks.KILL, FTBQuestsTasks.CHECKMARK, FTBQuestsTasks.MISSING,
+                FTBQuestsTasks.ITEM, FTBQuestsTasks.OBSERVATION, FTBQuestsTasks.FIND_STRUCTURE);
+        RewardType.getRegistry().register(FTBQuestsRewards.ITEM);
         RewardType.getRegistry().register(FTBQuestsRewards.MISSING);
         RewardType.getRegistry().register(FTBQuestsRewards.RANDOM);
     }
@@ -88,6 +104,151 @@ class LegacyQuestFormatTest
         assertEquals("uninstalled:reward", saved.getTagList("rewards",10).getCompoundTagAt(0).getString("type"));
         assertEquals("[description]\n原始文本\n第二行", Files.readString(root.resolve("normal/text/zh_cn/fffffffe.txt")));
         assertNotNull(SNBT.read(root.resolve("normal/file.snbt").toFile()).getTag("external_file"));
+    }
+
+    @Test void mergesTaskOptionsWithoutChangingLegacyDefaults() throws Exception
+    {
+        Quest quest = oldBook().getQuest(-2);
+        ItemTask task = new ItemTask(quest);
+        ItemStack red = new ItemStack(Items.DYE, 1, 1);
+        ItemStack black = new ItemStack(Items.DYE, 1, 0);
+        red.setStackDisplayName("red");
+        black.setStackDisplayName("black");
+        task.items.add(red);
+        task.items.add(black);
+        assertTrue(task.test(black)); // The first same-item alternative may fail NBT matching.
+        ItemStack otherMeta = new ItemStack(Items.DYE, 1, 2);
+        otherMeta.setStackDisplayName("black");
+        assertFalse(task.test(otherMeta));
+        task.ignoreMetadata = true;
+        assertTrue(task.test(otherMeta));
+        task.taskScreenOnly = true;
+        assertTrue(task.canInsertItem());
+        assertFalse(task.canInsertItemFromQuestChest());
+        assertFalse(task.submitItemsOnInventoryChange());
+        NBTTagCompound tag = EditHistory.snapshot(task);
+        ItemTask disk = new ItemTask(quest);
+        disk.readDataPreservingUnknown(tag);
+        assertTrue(disk.taskScreenOnly);
+        assertTrue(disk.ignoreMetadata);
+        var buffer = io.netty.buffer.Unpooled.buffer();
+        try
+        {
+            task.writeNetData(new DataOut(buffer));
+            ItemTask network = new ItemTask(quest);
+            network.readNetData(new DataIn(buffer));
+            assertTrue(network.taskScreenOnly);
+            assertTrue(network.ignoreMetadata);
+            assertTrue(network.test(otherMeta));
+        }
+        finally { buffer.release(); }
+        tag.removeTag("task_screen_only");
+        tag.removeTag("ignore_metadata");
+        disk.readDataPreservingUnknown(tag);
+        assertFalse(disk.taskScreenOnly);
+        assertFalse(disk.ignoreMetadata);
+        assertFalse(disk.test(otherMeta));
+    }
+
+    @Test void optionalRepeatCooldownRoundTripsAndKeepsLegacyClaimRulesAtZero() throws Exception
+    {
+        Quest quest = oldBook().getQuest(-2);
+        NBTTagCompound original = EditHistory.snapshot(quest);
+        assertFalse(original.hasKey("repeat_cooldown"));
+        original.setBoolean("can_repeat", true);
+        quest.readDataPreservingUnknown(original);
+        Reward personal = new ItemReward(quest);
+        personal.id = 0x20000002;
+        personal.team = com.feed_the_beast.ftblib.lib.config.EnumTristate.FALSE;
+        assertFalse(quest.hasRepeatCooldown());
+        assertTrue(personal.isTeamReward()); // Legacy canRepeat forces the old team scope.
+
+        original.setInteger("repeat_cooldown", 55);
+        quest.readDataPreservingUnknown(original);
+        assertEquals(55, quest.getRepeatCooldownSeconds());
+        assertFalse(personal.isTeamReward());
+        assertEquals(55, EditHistory.snapshot(quest).getInteger("repeat_cooldown"));
+        var buffer = io.netty.buffer.Unpooled.buffer();
+        try
+        {
+            quest.writeNetData(new DataOut(buffer));
+            Quest synced = new Quest(quest.chapter);
+            synced.readNetData(new DataIn(buffer));
+            assertEquals(55, synced.getRepeatCooldownSeconds());
+            assertEquals(0, buffer.readableBytes());
+        }
+        finally { buffer.release(); }
+
+        var data = new com.feed_the_beast.ftbquests.client.ClientQuestData(1, "test", new TextComponentString("Test"));
+        UUID claimant = new UUID(0, 1), teammate = new UUID(0, 2);
+        data.claimedTeamRewards.add(personal.id); // A paid team reward from a pre-cooldown save.
+        assertTrue(data.isRewardClaimed(claimant, personal));
+        assertFalse(data.setRewardClaimed(teammate, personal));
+        data.unclaimRewards(List.of(personal));
+        assertTrue(data.setRewardClaimed(claimant, personal));
+        assertFalse(data.isRewardClaimed(teammate, personal));
+        assertFalse(data.setRewardClaimed(claimant, personal));
+
+        original.setLong("repeat_cooldown", Long.MAX_VALUE);
+        quest.readDataPreservingUnknown(original);
+        assertEquals(RepeatCooldown.MAX_SECONDS, quest.getRepeatCooldownSeconds());
+        original.setInteger("repeat_cooldown", -1);
+        quest.readDataPreservingUnknown(original);
+        assertFalse(quest.hasRepeatCooldown());
+        assertFalse(EditHistory.snapshot(quest).hasKey("repeat_cooldown"));
+    }
+
+    @Test void preservesClipboardDefinitionsWithoutCopyingIds() throws Exception
+    {
+        FixtureFile file = oldBook();
+        Quest original = file.getQuest(-2);
+        Quest destination = new Quest(original.chapter);
+        var clipboard = new QuestEntryClipboard();
+        Task source = original.tasks.get(0);
+        clipboard.copyTask(source);
+        source.title = "later change";
+        Task duplicated = clipboard.pasteTask(destination);
+        assertInstanceOf(KillTask.class, duplicated);
+        assertSame(destination, duplicated.quest);
+        assertNotEquals(source.id, duplicated.id);
+        assertNotEquals(source.title, duplicated.title);
+        assertEquals("保留", EditHistory.snapshot(duplicated).getString("external_task"));
+
+        RewardTable table = new RewardTable(file);
+        ItemReward row = new ItemReward(table.fakeQuest);
+        row.item = new ItemStack(Items.DIAMOND);
+        row.count = 3;
+        clipboard.copyReward(new WeightedReward(row, 7));
+        row.count = 1;
+        var pastedRow = clipboard.pasteReward(table);
+        assertEquals(7, pastedRow.weight);
+        ItemReward pastedReward = assertInstanceOf(ItemReward.class, pastedRow.reward);
+        assertEquals(3, pastedReward.count);
+        assertTrue(ItemStack.areItemStacksEqual(new ItemStack(Items.DIAMOND), pastedReward.item));
+        assertSame(destination, clipboard.pasteReward(destination).quest);
+    }
+
+    @Test void recognizesNewObservationAndStructureTypesWithoutExposingMissingType() throws Exception
+    {
+        Quest quest = oldBook().getQuest(-2);
+        assertTrue(TaskType.getCreatableTypes().contains(FTBQuestsTasks.FIND_STRUCTURE));
+        assertFalse(TaskType.getCreatableTypes().contains(FTBQuestsTasks.MISSING));
+        assertSame(FTBQuestsTasks.MISSING, TaskType.getRegistry().getValue(new net.minecraft.util.ResourceLocation("ftbquests:missing_task")));
+        FindStructureTask structure = assertInstanceOf(FindStructureTask.class, TaskType.createTask(quest, "find_structure"));
+        structure.readDataPreservingUnknown(JsonToNBT.getTagFromJson("{structure:\"desert_pyramid\"}"));
+        assertEquals(FindStructureTask.Target.DESERT_PYRAMID, structure.target);
+        assertEquals("desert_pyramid", EditHistory.snapshot(structure).getString("structure"));
+
+        ObservationTask observation = new ObservationTask(quest);
+        RayMatcher.Data water = RayMatcher.Data.get(Blocks.FLOWING_WATER.getDefaultState(), null, null);
+        observation.matcher.match = "minecraft:water";
+        assertTrue(observation.matcher.observesLiquid());
+        assertTrue(observation.matcher.matchesLiquid(water));
+        observation.readDataPreservingUnknown(JsonToNBT.getTagFromJson("{match_type:\"fluid\",match:\"water\",timer:40L}"));
+        assertEquals(40L, observation.requiredLookTicks());
+        assertTrue(observation.matcher.matchesLiquid(water));
+        assertFalse(observation.matcher.matchesLiquid(RayMatcher.Data.get(Blocks.LAVA.getDefaultState(), null, null)));
+        assertFalse(RayMatcher.Type.INTERACTION_TYPES.values.contains(RayMatcher.Type.FLUID));
     }
 
     @Test void clearedKnownOptionalFieldsDoNotReappearFromPreservedData() throws Exception
@@ -345,6 +506,210 @@ class LegacyQuestFormatTest
         Files.delete(blocker);
         book.saveNow();
         assertFalse(book.shouldSave);
+    }
+
+    private RewardTable rewardTable(String snbt) throws Exception
+    {
+        RewardTable table = new RewardTable(new FixtureFile(root.toFile()));
+        table.readDataPreservingUnknown(JsonToNBT.getTagFromJson(snbt));
+        return table;
+    }
+
+    private static Random ticket(long value, long expectedBound)
+    {
+        return new Random()
+        {
+            @Override public int nextInt(int bound)
+            {
+                assertTrue(expectedBound <= Integer.MAX_VALUE);
+                assertEquals(expectedBound, bound);
+                return (int) value;
+            }
+
+            @Override public long nextLong(long bound)
+            {
+                assertTrue(expectedBound > Integer.MAX_VALUE);
+                assertEquals(expectedBound, bound);
+                return value;
+            }
+        };
+    }
+
+    @Test void ungroupedTablesKeepLegacyTicketOrderAndEmptyHandling() throws Exception
+    {
+        RewardTable table = rewardTable("{loot_size:1,empty_weight:3,rewards:[{title:A},{title:B,weight:4}]}");
+        WeightedReward a = table.rewards.get(0), b = table.rewards.get(1);
+        assertTrue(table.getWeightGroups().isEmpty());
+        assertFalse(EditHistory.snapshot(table).hasKey("weight_groups"));
+        assertSame(a, table.roll(ticket(0, 5), false));
+        assertSame(b, table.roll(ticket(1, 5), false));
+        assertNull(table.roll(ticket(2, 8), true));
+        assertSame(a, table.roll(ticket(3, 8), true));
+        assertSame(b, table.roll(ticket(7, 8), true));
+        assertNull(rewardTable("{rewards:[]}").roll(ticket(0, -1), true));
+    }
+
+    @Test void groupsShareOneWeightPerRowAndLeavingOrDissolvingDoesNotChangeOdds() throws Exception
+    {
+        RewardTable table = rewardTable("{loot_size:1,empty_weight:5,rewards:[{weight:2},{weight:3},{weight:5}]}");
+        WeightedReward a = table.rewards.get(0), b = table.rewards.get(1), c = table.rewards.get(2);
+        var group = table.addWeightGroup("Pair", 10);
+        table.setWeightGroup(a, group);
+        table.setWeightGroup(b, group);
+        assertEquals(25L, table.getTotalWeightLong(false));
+        assertEquals(30L, table.getTotalWeightLong(true));
+        assertSame(a, table.roll(ticket(9, 25), false));
+        assertSame(b, table.roll(ticket(10, 25), false));
+        assertSame(c, table.roll(ticket(20, 25), false));
+        assertNull(table.roll(ticket(4, 30), true));
+        assertSame(a, table.roll(ticket(5, 30), true));
+
+        table.editWeightGroup(group, "Renamed", 6);
+        assertEquals(6, a.getWeight());
+        assertEquals(6, b.getWeight());
+        table.setWeightGroup(a, null);
+        table.editWeightGroup(group, "Renamed", 8);
+        assertEquals(6, a.getWeight());
+        assertEquals(8, b.getWeight());
+        table.removeWeightGroup(group);
+        assertNull(b.getWeightGroup());
+        assertEquals(8, b.getWeight());
+        assertEquals(List.of(a, b, c), table.rewards);
+        var foreign = new RewardTable(table.file).addWeightGroup("Outside", 5);
+        assertThrows(IllegalArgumentException.class, () -> table.setWeightGroup(a, foreign));
+    }
+
+    @Test void groupingEqualWeightsSkipsSingletonsAndKeepsTheDrawIntervals() throws Exception
+    {
+        RewardTable table = rewardTable("{empty_weight:4,rewards:[{weight:3},{weight:2},{weight:3},{weight:2},{weight:1},{weight:2}]}");
+        var order = List.copyOf(table.rewards);
+        var existing = table.addWeightGroup("Existing", 2);
+        table.setWeightGroup(order.get(5), existing);
+        var original = new ArrayList<WeightedReward>();
+        for (int i = 0; i < 17; i++) original.add(table.roll(ticket(i, 17), true));
+        table.groupEqualWeights();
+        table.groupEqualWeights();
+        assertEquals(3, table.getWeightGroups().size());
+        assertEquals(order, table.rewards);
+        assertSame(order.get(0).getWeightGroup(), order.get(2).getWeightGroup());
+        assertSame(order.get(1).getWeightGroup(), order.get(3).getWeightGroup());
+        assertNull(order.get(4).getWeightGroup());
+        assertSame(existing, order.get(5).getWeightGroup());
+        for (int i = 0; i < 17; i++) assertSame(original.get(i), table.roll(ticket(i, 17), true));
+    }
+
+    @Test void hugeGroupWeightsUseLongTicketsAndFormatWithoutOverflow() throws Exception
+    {
+        RewardTable table = rewardTable("{empty_weight:2147483647,rewards:[{},{}]}");
+        var group = table.addWeightGroup("Large", Integer.MAX_VALUE);
+        table.rewards.forEach(row -> table.setWeightGroup(row, group));
+        long w = Integer.MAX_VALUE;
+        assertEquals(w * 3, table.getTotalWeightLong(true));
+        assertSame(table.rewards.get(1), table.roll(ticket(w, w * 2), false));
+        assertNull(table.roll(ticket(w - 1, w * 3), true));
+        assertSame(table.rewards.get(0), table.roll(ticket(w, w * 3), true));
+        assertSame(table.rewards.get(1), table.roll(ticket(w * 2, w * 3), true));
+        assertEquals("50%", WeightedReward.chanceString(Integer.MAX_VALUE, w * 2));
+        assertEquals("<0.01%", WeightedReward.chanceString(1, w * 3));
+    }
+
+    @Test void groupIdsAndExtensionsRoundTripWithoutLeakingWrapperKeysIntoRewards() throws Exception
+    {
+        RewardTable table = rewardTable("""
+                {loot_size:1,book_ext:{x:1L},weight_groups:[{id:41,name:Pair,weight:9,group_ext:[kept]},{id:42,weight:2}],
+                rewards:[{type:"absent:special",title:A,weight:2,weight_group:41,row_ext:{x:7L}},
+                         {title:B,weight:5,weight_group:99},{title:C,weight:17}]}
+                """);
+        var a = table.rewards.get(0);
+        assertInstanceOf(MissingReward.class, a.reward);
+        assertEquals(9, a.getWeight());
+        assertEquals(5, table.rewards.get(1).getWeight()); // dangling key: use the stored row weight
+        assertNull(table.rewards.get(1).getWeightGroup());
+        table.rewards.get(2).weight = 1;
+        Collections.swap(table.rewards, 0, 2);
+        var serialized = EditHistory.snapshot(table);
+        var rows = serialized.getTagList("rewards", 10);
+        assertFalse(rows.getCompoundTagAt(0).hasKey("weight"));
+        assertFalse(rows.getCompoundTagAt(1).hasKey("weight_group"));
+        assertEquals(9, rows.getCompoundTagAt(2).getInteger("weight"));
+        assertEquals(41, rows.getCompoundTagAt(2).getInteger("weight_group"));
+        assertFalse(EditHistory.snapshot(a.reward).hasKey("weight"));
+        assertFalse(EditHistory.snapshot(a.reward).hasKey("weight_group"));
+
+        RewardTable decoded = new RewardTable(table.file);
+        decoded.readDataPreservingUnknown(serialized);
+        assertEquals(serialized, EditHistory.snapshot(decoded));
+        var buffer = io.netty.buffer.Unpooled.buffer();
+        try
+        {
+            table.writeNetData(new DataOut(buffer));
+            decoded.readNetData(new DataIn(buffer));
+            assertEquals(0, buffer.readableBytes());
+            assertEquals(serialized, EditHistory.snapshot(decoded));
+            assertEquals(2, decoded.getWeightGroups().size());
+            assertEquals(41, decoded.rewards.get(2).getWeightGroup().getId());
+
+            var plain = rewardTable("{loot_size:1,rewards:[{weight:5}]}");
+            plain.writeNetData(new DataOut(buffer.clear()));
+            decoded.readNetData(new DataIn(buffer));
+            assertEquals(0, buffer.readableBytes());
+            assertTrue(decoded.getWeightGroups().isEmpty());
+            assertEquals(EditHistory.snapshot(plain), EditHistory.snapshot(decoded));
+        }
+        finally { buffer.release(); }
+    }
+
+    @Test void clipboardFlattensGroupedWeightWithoutImportingMembership() throws Exception
+    {
+        var source = rewardTable("{rewards:[{weight:3,ext_value:91L}]}");
+        var row = source.rewards.get(0);
+        var group = source.addWeightGroup("A", 24);
+        source.setWeightGroup(row, group);
+        var clipboard = new QuestEntryClipboard();
+        clipboard.copyReward(row);
+        source.editWeightGroup(group, "Changed later", 45);
+        var destination = new RewardTable(source.file);
+        assertEquals(group.getId(), destination.addWeightGroup("Different group", 8).getId());
+        var pasted = clipboard.pasteReward(destination);
+        assertEquals(24, pasted.getWeight());
+        assertNull(pasted.getWeightGroup());
+        assertSame(destination.fakeQuest, pasted.reward.quest);
+        assertEquals(91L, EditHistory.snapshot(pasted.reward).getLong("ext_value"));
+    }
+
+    @Test void rarityPresetsKeepLegacyDefaultsAndDoNotReplaceCrateIdentityOrExtras() throws Exception
+    {
+        var table = rewardTable("""
+                {loot_size:1,rewards:[{weight:5}],loot_crate:{string_id:custom_loot,item_name:"Custom crate",color:12,glow:1b,
+                crate_ext:{kept:1b},drops:{boss:28,"#boss":99,drop_ext:[kept]}}}
+                """);
+        var crate = table.lootCrate;
+        var row = table.rewards.get(0);
+        LootCratePreset.applyCreationDefaults(crate);
+        assertEquals(12, crate.color.rgb()); // custom IDs are not auto-configured
+        LootCratePreset.RARE.apply(crate);
+        table.readDataPreservingUnknown(EditHistory.snapshot(table));
+        var savedCrate = EditHistory.snapshot(table).getCompoundTag("loot_crate");
+        assertEquals("custom_loot", table.lootCrate.getStringID());
+        assertEquals("Custom crate", table.lootCrate.itemName);
+        assertEquals(0x0094FF, table.lootCrate.color.rgb());
+        assertFalse(table.lootCrate.glow);
+        assertEquals(0, table.lootCrate.drops.boss);
+        assertEquals(row.getWeight(), table.rewards.get(0).getWeight());
+        assertTrue(savedCrate.getCompoundTag("crate_ext").getBoolean("kept"));
+        assertEquals("kept", savedCrate.getCompoundTag("drops").getTagList("drop_ext", 8).getStringTagAt(0));
+
+        String[] names = {"common", "uncommon", "rare", "epic", "legendary"};
+        int[][] expected = {{0x92999A, 350, 10, 0}, {0x37AA69, 200, 90, 0}, {0x0094FF, 50, 200, 0},
+                {0x8000FF, 9, 10, 10}, {0xFFC147, 1, 1, 190}};
+        for (int i = 0; i < names.length; i++)
+        {
+            LootCrate legacy = new LootCrate(table);
+            legacy.stringID = names[i];
+            LootCratePreset.applyCreationDefaults(legacy);
+            assertArrayEquals(expected[i], new int[]{legacy.color.rgb(), legacy.drops.passive, legacy.drops.monster, legacy.drops.boss});
+            assertEquals(i == 4, legacy.glow);
+        }
     }
 
     static class FixtureFile extends ServerQuestFile

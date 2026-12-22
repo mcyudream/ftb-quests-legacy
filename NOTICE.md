@@ -8,6 +8,7 @@ FTB Quests, FTB Library and FTB Utilities retain the original authors' notices a
 | FTB Library | [NovaEngineering-Source/FTB-Library-NovaEng](https://github.com/NovaEngineering-Source/FTB-Library-NovaEng), commit `86c01bbb2610c3c2107c1269c31167ab2d3d4120` |
 | FTB Utilities | [NovaEngineering-Source/FTB-Utilities-NovaEng](https://github.com/NovaEngineering-Source/FTB-Utilities-NovaEng), commit `e5dc0bdd4cfb1f9ff5ea2377287a61bb7c5f6540` |
 | Modern feature reference | [FTBTeam/FTB-Quests](https://github.com/FTBTeam/FTB-Quests), commit `3fc875bb085d4b2236b98abc042c5fa40711b67d` |
+| Referred Quests feature reference | [Levviata/quests](https://github.com/Levviata/quests), commit `1163a73d4ed970e3be9cfef6d0e80259f8133219` (1.4.0) |
 
 Original authors include LatvianModder / FTB contributors and NovaEngineering contributors. Cleanroom maintenance and additions in this repository: yudream. See the module `upstream-lock.json` files and original source comments for attribution.
 

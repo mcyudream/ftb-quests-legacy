@@ -610,7 +610,7 @@ public class PanelQuests extends Panel
 			double qx = questX;
 			double qy = questY;
 
-			for (TaskType type : TaskType.getRegistry())
+			for (TaskType type : TaskType.getCreatableTypes())
 			{
 				contextMenu.add(new ContextMenuItem(type.getDisplayName(), type.getIcon(), () -> {
 					GuiHelper.playClickSound();

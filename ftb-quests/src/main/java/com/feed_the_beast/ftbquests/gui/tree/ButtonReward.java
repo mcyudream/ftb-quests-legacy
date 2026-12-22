@@ -11,7 +11,9 @@ import com.feed_the_beast.ftblib.lib.gui.WrappedIngredient;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.quest.reward.MissingReward;
 import com.feed_the_beast.ftbquests.quest.reward.Reward;
+import net.minecraft.client.resources.I18n;
 import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
@@ -121,6 +123,11 @@ public class ButtonReward extends Button
 		{
 			GuiHelper.playClickSound();
 			List<ContextMenuItem> contextMenu = new ArrayList<>();
+			if (!(reward instanceof MissingReward))
+			{
+				contextMenu.add(new ContextMenuItem(I18n.format("ftbquests.clipboard.copy_reward"), GuiIcons.ADD,
+						() -> ClientQuestFile.INSTANCE.entryClipboard.copyReward(reward)));
+			}
 			GuiQuestTree.addObjectMenuItems(contextMenu, getGui(), reward);
 			getGui().openContextMenu(contextMenu);
 		}

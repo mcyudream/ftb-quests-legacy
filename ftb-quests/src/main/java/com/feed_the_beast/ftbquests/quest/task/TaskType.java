@@ -19,6 +19,8 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 import net.minecraftforge.registries.RegistryBuilder;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -41,6 +43,20 @@ public final class TaskType extends IForgeRegistryEntry.Impl<TaskType>
 	public static ForgeRegistry<TaskType> getRegistry()
 	{
 		return REGISTRY;
+	}
+
+	/** Task types offered by the editor. Keep the missing-type placeholder registered for saves and sync. */
+	public static List<TaskType> getCreatableTypes()
+	{
+		List<TaskType> types = new ArrayList<>();
+		for (TaskType type : REGISTRY)
+		{
+			if (type != FTBQuestsTasks.MISSING)
+			{
+				types.add(type);
+			}
+		}
+		return types;
 	}
 
 	@Nullable

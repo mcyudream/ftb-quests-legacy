@@ -87,7 +87,7 @@ public abstract class QuestData
 
 	public boolean isRewardClaimed(UUID player, Reward reward)
 	{
-		if (reward.isTeamReward())
+		if (reward.isTeamReward() || (reward.quest.hasRepeatCooldown() && claimedTeamRewards.contains(reward.id)))
 		{
 			return claimedTeamRewards.contains(reward.id);
 		}
@@ -100,27 +100,19 @@ public abstract class QuestData
 	{
 		for (Reward reward : rewards)
 		{
-			if (reward.isTeamReward())
-			{
-				claimedTeamRewards.rem(reward.id);
-			}
-			else
-			{
-				Iterator<IntOpenHashSet> iterator = claimedPlayerRewards.values().iterator();
+			// A reward can have records in both scopes after its settings were edited.
+			claimedTeamRewards.rem(reward.id);
+			Iterator<IntOpenHashSet> iterator = claimedPlayerRewards.values().iterator();
 
-				while (iterator.hasNext())
+			while (iterator.hasNext())
+			{
+				IntOpenHashSet set = iterator.next();
+				if (set != null && set.rem(reward.id) && set.isEmpty())
 				{
-					IntOpenHashSet set = iterator.next();
-
-					if (set != null && set.rem(reward.id))
-					{
-						if (set.isEmpty())
-						{
-							iterator.remove();
-						}
-					}
+					iterator.remove();
 				}
 			}
+			clearRepeatCooldown(reward.quest.id);
 		}
 
 		markDirty();
@@ -128,7 +120,7 @@ public abstract class QuestData
 
 	public boolean setRewardClaimed(UUID player, Reward reward)
 	{
-		if (!reward.isAvailable()) return false;
+		if (!reward.isAvailable() || isRewardClaimed(player, reward)) return false;
 		if (reward.isTeamReward())
 		{
 			if (claimedTeamRewards.add(reward.id))
@@ -159,6 +151,10 @@ public abstract class QuestData
 		}
 
 		return false;
+	}
+
+	public void clearRepeatCooldown(int questId)
+	{
 	}
 
 	public void checkAutoCompletion(Quest quest)

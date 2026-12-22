@@ -56,6 +56,7 @@ public final class Quest extends QuestObject implements Movable
 	public final Set<QuestObject> dependencies;
 	private final com.feed_the_beast.ftbquests.util.DependencyReferences dependencyReferences = new com.feed_the_beast.ftbquests.util.DependencyReferences();
 	public boolean canRepeat;
+	private int repeatCooldown;
 	public final List<Task> tasks;
 	public final List<Reward> rewards;
 	public DependencyRequirement dependencyRequirement;
@@ -81,6 +82,7 @@ public final class Quest extends QuestObject implements Movable
     private NBTTagCompound enhancedFields()
     {
         NBTTagCompound nbt = new NBTTagCompound();
+        if(repeatCooldown>0) nbt.setInteger("repeat_cooldown",repeatCooldown);
         if(minRequiredTasks>0) nbt.setInteger("min_required_tasks",minRequiredTasks);
         if(!backgroundImage.isEmpty()) nbt.setString("background_image",backgroundImage);
         if(!viewBackgroundImage.isEmpty()) nbt.setString("view_background_image",viewBackgroundImage);
@@ -91,6 +93,7 @@ public final class Quest extends QuestObject implements Movable
     }
     private void readEnhanced(NBTTagCompound nbt)
     {
+        repeatCooldown = (int) Math.max(0L, Math.min(RepeatCooldown.MAX_SECONDS, nbt.getLong("repeat_cooldown")));
         minRequiredTasks=Math.max(0,nbt.getInteger("min_required_tasks")); backgroundImage=nbt.getString("background_image");
         viewBackgroundImage=nbt.getString("view_background_image");
         hiddenDependencyLines.clear(); for(int id:nbt.getIntArray("hidden_dependency_lines")) hiddenDependencyLines.add(id);
@@ -567,6 +570,7 @@ public final class Quest extends QuestObject implements Movable
 		if (type.reset)
 		{
 			data.unclaimRewards(rewards);
+			data.clearRepeatCooldown(id);
 		}
 	}
 
@@ -650,6 +654,9 @@ public final class Quest extends QuestObject implements Movable
 		config.addEnum("shape", () -> shape.isEmpty() ? "default" : shape, v -> shape = v.equals("default") ? "" : v, QuestShape.idMapWithDefault);
 		config.addBool("hide", () -> hide, v -> hide = v, false);
 		config.addBool("can_repeat", () -> canRepeat, v -> canRepeat = v, false);
+		config.addInt("repeat_cooldown", () -> repeatCooldown, v -> repeatCooldown = v, 0, 0, RepeatCooldown.MAX_SECONDS)
+				.setDisplayName(new TextComponentTranslation("ftbquests.quest.repeat_cooldown"))
+				.setInfo(new TextComponentTranslation("ftbquests.quest.repeat_cooldown.info"));
 		config.addDouble("size", () -> size, v -> size = v, 1, 0.0625D, 8D);
 		config.addDouble("x", () -> x, v -> x = v, 0, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
 		config.addDouble("y", () -> y, v -> y = v, 0, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
@@ -930,8 +937,19 @@ public final class Quest extends QuestObject implements Movable
 		return true;
 	}
 
+	public int getRepeatCooldownSeconds()
+	{
+		return canRepeat ? repeatCooldown : 0;
+	}
+
+	public boolean hasRepeatCooldown()
+	{
+		return getRepeatCooldownSeconds() > 0;
+	}
+
 	public void checkRepeatableQuests(QuestData data, UUID player)
 	{
+		if (hasRepeatCooldown()) return; // The server schedules the reset for timed quests.
         boolean immediate = rewards.stream().anyMatch(reward -> reward.resetsQuestAfterClaim() && data.isRewardClaimed(player,reward));
 		if (!canRepeat && !immediate) return;
 

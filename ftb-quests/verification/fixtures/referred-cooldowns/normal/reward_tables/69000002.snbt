@@ -1,0 +1,4 @@
+{
+    title: "Repeat choice",
+    rewards: [{ item: "minecraft:emerald", weight: 1 }, { item: "minecraft:gold_ingot", weight: 1 }]
+}

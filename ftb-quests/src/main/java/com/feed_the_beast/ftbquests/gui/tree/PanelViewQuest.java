@@ -135,7 +135,7 @@ public class PanelViewQuest extends Panel
 		title = quest.getTitle();
 		icon = quest.getIcon();
 
-		int w = Math.max(200, gui.getTheme().getStringWidth(title) + 50);
+		int w = Math.max(200, gui.getTheme().getStringWidth(title) + (quest.hasRepeatCooldown() ? 76 : 50));
 
 		add(panelContent = new BlankPanel(this, "ContentPanel") {
 			@Override public int getContentHeight() { return com.feed_the_beast.ftbquests.client.DescriptionComponents.contentHeight(this); }
@@ -224,6 +224,12 @@ public class PanelViewQuest extends Panel
 
 		add(buttonOnScreen = new ButtonPinViewQuest(this));
 		buttonOnScreen.setPosAndSize(w - 26, 2, 12, 12);
+		if (quest.hasRepeatCooldown())
+		{
+			LabelCanRepeatQuest repeat = new LabelCanRepeatQuest(this, quest);
+			repeat.setPosAndSize(w - 38, 2, 12, 12);
+			add(repeat);
+		}
 
 		if (quest.dependencies.isEmpty())
 		{

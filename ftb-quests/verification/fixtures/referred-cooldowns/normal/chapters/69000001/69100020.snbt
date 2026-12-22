@@ -1,0 +1,8 @@
+{
+    title: "No rewards",
+    x: 2.0d, y: 0.0d,
+    can_repeat: true,
+    repeat_cooldown: 2,
+    tasks: [{ uid: "69100021", type: "checkmark" }],
+    rewards: []
+}

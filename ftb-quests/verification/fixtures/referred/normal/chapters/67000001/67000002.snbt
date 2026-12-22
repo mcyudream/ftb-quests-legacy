@@ -1,0 +1,7 @@
+{
+    title: "Existing quest",
+    x: 0.0d,
+    y: 0.0d,
+    tasks: [ { uid: "67000003", type: "checkmark", legacy_tag: "keep" } ],
+    rewards: [ { uid: "67000005", type: "item", item: "minecraft:diamond" } ]
+}

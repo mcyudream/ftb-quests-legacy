@@ -20,12 +20,15 @@ import com.feed_the_beast.ftbquests.net.MessageChangedTeam;
 import com.feed_the_beast.ftbquests.net.MessageClaimRewardResponse;
 import com.feed_the_beast.ftbquests.net.MessageCreateTeamData;
 import com.feed_the_beast.ftbquests.net.MessageDeleteTeamData;
+import com.feed_the_beast.ftbquests.net.MessageRepeatCooldowns;
 import com.feed_the_beast.ftbquests.net.MessageSyncQuests;
 import com.feed_the_beast.ftbquests.quest.Chapter;
+import com.feed_the_beast.ftbquests.quest.ChangeProgress;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.QuestData;
 import com.feed_the_beast.ftbquests.quest.QuestFile;
 import com.feed_the_beast.ftbquests.quest.QuestObjectBase;
+import com.feed_the_beast.ftbquests.quest.RepeatCooldown;
 import com.feed_the_beast.ftbquests.quest.ServerQuestFile;
 import com.feed_the_beast.ftbquests.quest.reward.Reward;
 import com.feed_the_beast.ftbquests.quest.reward.RewardAutoClaim;
@@ -33,6 +36,8 @@ import com.feed_the_beast.ftbquests.quest.task.DimensionTask;
 import com.feed_the_beast.ftbquests.quest.task.Task;
 import com.feed_the_beast.ftbquests.quest.task.TaskData;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.ContainerPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -44,8 +49,11 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -149,7 +157,9 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 	{
 		if (event.getPlayer().isOnline())
 		{
-			new MessageChangedTeam(event.getPlayer().getId(), event.getTeam().getUID()).sendTo(event.getPlayer().getPlayer());
+			EntityPlayerMP player = event.getPlayer().getPlayer();
+			new MessageChangedTeam(event.getPlayer().getId(), event.getTeam().getUID()).sendTo(player);
+			get(event.getTeam()).syncRepeatCooldowns(player);
 		}
 	}
 
@@ -240,6 +250,7 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 		m.favorites = NBTUtils.getPersistedData(player, false).getIntArray("ftbquests_pinned");
 
 		m.sendTo(player);
+		teamData.syncRepeatCooldowns(player);
 		event.getPlayer().getPlayer().inventoryContainer.addListener(new FTBQuestsInventoryListener(event.getPlayer().getPlayer()));
 
 		for (Chapter chapter : ServerQuestFile.INSTANCE.chapters)
@@ -305,12 +316,16 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 
 		for (TaskData oldTaskData : oldData.taskData.values())
 		{
+			// Timed runs and their claim ledger belong to the original team. Importing just the
+			// completed tasks would let the same run pay out again in the destination team.
+			if (oldTaskData.task.quest.hasRepeatCooldown()) continue;
 			TaskData newTaskData = newData.getTaskData(oldTaskData.task);
 			newTaskData.setProgress(Math.max(oldTaskData.progress, newTaskData.progress));
 		}
 	}
 
 	public final ForgeTeam team;
+	private final Int2ObjectOpenHashMap<RepeatCooldown> repeatCooldowns = new Int2ObjectOpenHashMap<>();
 
 	private ServerQuestData(ForgeTeam t)
 	{
@@ -362,15 +377,97 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 	@Override
 	public boolean setRewardClaimed(UUID player, Reward reward)
 	{
-		if (!reward.isAvailable()) return false;
+		if (!reward.isAvailable() || (reward.quest.hasRepeatCooldown() && !reward.quest.isComplete(this))) return false;
 		if (super.setRewardClaimed(player, reward))
 		{
 			markDirty();
 			new MessageClaimRewardResponse(getTeamUID(), player, reward.id).sendToAll();
+			if (reward.quest.hasRepeatCooldown())
+			{
+				updateRepeatCooldown(reward.quest, memberIds(), System.currentTimeMillis());
+			}
 			return true;
 		}
 
 		return false;
+	}
+
+	private Set<UUID> memberIds()
+	{
+		Set<UUID> members = new HashSet<>();
+		for (ForgePlayer player : team.getMembers()) members.add(player.getId());
+		return members;
+	}
+
+	private boolean hasAllRewards(Quest quest, UUID member)
+	{
+		for (Reward reward : quest.rewards) if (!isRewardClaimed(member, reward)) return false;
+		return true;
+	}
+
+	private RepeatCooldown updateRepeatCooldown(Quest quest, Set<UUID> members, long now)
+	{
+		RepeatCooldown cooldown = repeatCooldowns.computeIfAbsent(quest.id, id -> new RepeatCooldown());
+		if (cooldown.update(members, member -> hasAllRewards(quest, member), quest.rewards.isEmpty(), now, quest.getRepeatCooldownSeconds()))
+		{
+			markDirty();
+			for (EntityPlayerMP player : getOnlineMembers())
+			{
+				new MessageRepeatCooldowns(getTeamUID(), quest.id, cooldown.remainingMillis(player.getUniqueID(), now)).sendTo(player);
+			}
+		}
+		if (cooldown.isEmpty()) repeatCooldowns.remove(quest.id);
+		return cooldown;
+	}
+
+	/** Called on the server thread, never from a claim packet or while delivering a reward. */
+	void tickRepeatCooldowns(List<Quest> quests, long now)
+	{
+		for (int id : repeatCooldowns.keySet().toIntArray())
+		{
+			Quest quest = getFile().getQuest(id);
+			if (quest == null || !quest.hasRepeatCooldown()) clearRepeatCooldown(id);
+		}
+
+		Set<UUID> members = null;
+		for (Quest quest : quests)
+		{
+			if (quest.invalid || !quest.isComplete(this)) continue;
+			boolean rewardless = quest.rewards.isEmpty();
+			// With no rewards or required tasks, there is nothing to repeat.
+			if (rewardless && quest.tasks.stream().allMatch(task -> task.optionalTask)) continue;
+			if (!rewardless && members == null) members = memberIds();
+			Set<UUID> roster = rewardless ? Collections.emptySet() : members;
+			if (updateRepeatCooldown(quest, roster, now).canReset(roster.size(), now))
+			{
+				// Broadcast task resets AND unclaims, not just task progress updates.
+				quest.forceProgress(this, ChangeProgress.RESET, false);
+				members = null; // A task reset event can synchronously change team membership.
+			}
+		}
+	}
+
+	@Override
+	public void clearRepeatCooldown(int questId)
+	{
+		if (repeatCooldowns.remove(questId) == null) return;
+		markDirty();
+		for (EntityPlayerMP player : getOnlineMembers())
+		{
+			new MessageRepeatCooldowns(getTeamUID(), questId, -1).sendTo(player);
+		}
+	}
+
+	private void syncRepeatCooldowns(EntityPlayerMP player)
+	{
+		Int2LongOpenHashMap remaining = new Int2LongOpenHashMap();
+		long now = System.currentTimeMillis();
+		for (var entry : repeatCooldowns.int2ObjectEntrySet())
+		{
+			long time = entry.getValue().remainingMillis(player.getUniqueID(), now);
+			if (time >= 0) remaining.put(entry.getIntKey(), time);
+		}
+		new MessageRepeatCooldowns(getTeamUID(), remaining).sendTo(player);
 	}
 
 	public void claimReward(EntityPlayerMP player, Reward reward, boolean notify)
@@ -391,6 +488,16 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 	public void writeData(NBTTagCompound nbt)
 	{
 		TrackedNBT.mergeMissing(nbt, originalProgress);
+		nbt.removeTag("RepeatCooldowns");
+		if (!repeatCooldowns.isEmpty())
+		{
+			NBTTagCompound cooldowns = new NBTTagCompound();
+			for (var entry : repeatCooldowns.int2ObjectEntrySet())
+			{
+				cooldowns.setTag(QuestObjectBase.getCodeString(entry.getIntKey()), entry.getValue().write());
+			}
+			nbt.setTag("RepeatCooldowns", cooldowns);
+		}
 		NBTTagCompound nbt1 = originalProgress.getCompoundTag("Tasks").copy();
 
 		for (TaskData data : taskData.values())
@@ -469,6 +576,17 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 	public void readData(NBTTagCompound nbt)
 	{
 		originalProgress = nbt.copy();
+		progressCache = null;
+		areDependenciesCompleteCache = null;
+		repeatCooldowns.clear();
+		NBTTagCompound cooldowns = nbt.getCompoundTag("RepeatCooldowns");
+		for (String key : cooldowns.getKeySet())
+		{
+			Quest quest = getFile().getQuest(getFile().getID(key));
+			if (quest == null || !quest.hasRepeatCooldown()) continue;
+			RepeatCooldown cooldown = RepeatCooldown.read(cooldowns.getCompoundTag(key));
+			if (!cooldown.isEmpty()) repeatCooldowns.put(quest.id, cooldown);
+		}
 		taskStates.clear();
 		NBTTagCompound states = nbt.getCompoundTag("TaskState");
 		for (String key : states.getKeySet()) taskStates.put(getFile().getID(key), states.getCompoundTag(key).copy());
@@ -527,6 +645,11 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 	@Override
 	public void checkAutoCompletion(Quest quest)
 	{
+		if (quest.hasRepeatCooldown() && quest.rewards.isEmpty() && quest.isComplete(this)
+				&& quest.tasks.stream().anyMatch(task -> !task.optionalTask))
+		{
+			updateRepeatCooldown(quest, Collections.emptySet(), System.currentTimeMillis());
+		}
 		if (quest.rewards.isEmpty() || !quest.isComplete(this))
 		{
 			return;

@@ -1,0 +1,19 @@
+{
+    title: "Custom crate",
+    empty_weight: 5,
+    loot_size: 1,
+    table_extension: "keep table metadata",
+    rewards: [
+        {title: "Diamond row", item: "minecraft:diamond", weight: 3, row_extension: "keep reward metadata"},
+        {title: "Emerald row", item: "minecraft:emerald", weight: 3},
+        {title: "Iron row", item: "minecraft:iron_ingot", weight: 2}
+    ],
+    loot_crate: {
+        string_id: "custom_crate",
+        item_name: "Original box name",
+        color: 74565,
+        glow: 1b,
+        crate_extension: "keep crate metadata",
+        drops: {passive: 31, monster: 37, boss: 11, drop_extension: "keep drop metadata"}
+    }
+}

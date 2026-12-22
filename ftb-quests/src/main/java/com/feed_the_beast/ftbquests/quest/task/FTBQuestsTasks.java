@@ -5,7 +5,7 @@ package com.feed_the_beast.ftbquests.quest.task;
  */
 public class FTBQuestsTasks
 {
-	public static TaskType MISSING, STRUCTURE;
+	public static TaskType MISSING, STRUCTURE, FIND_STRUCTURE;
 	public static TaskType PLACE_BLOCK, BREAK_BLOCK, USE_BLOCK, REACH_DAY, TIMER, PLAYER_NBT, ADVANCED_KILL;
 	public static TaskType ITEM;
 	public static TaskType FLUID;

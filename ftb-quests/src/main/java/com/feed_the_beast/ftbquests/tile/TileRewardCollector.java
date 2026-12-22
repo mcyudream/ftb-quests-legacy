@@ -106,7 +106,7 @@ public class TileRewardCollector extends TileBase implements ITickable, IConfigC
 
 		Reward r = ServerQuestFile.INSTANCE.getReward(reward);
 
-		if (r == null || !r.quest.canRepeat)
+		if (r == null || !r.quest.canRepeat || !r.isAvailable())
 		{
 			return;
 		}

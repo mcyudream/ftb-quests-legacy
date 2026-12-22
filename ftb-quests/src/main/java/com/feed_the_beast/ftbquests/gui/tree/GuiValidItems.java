@@ -140,12 +140,13 @@ public class GuiValidItems extends GuiBase
 			}
 		};
 
-		submitButton = new SimpleTextButton(this, "Submit", Icon.EMPTY)
+		submitButton = new SimpleTextButton(this, I18n.format("ftbquests.task.ftbquests.item.submit"), Icon.EMPTY)
 		{
 			@Override
 			public void onClicked(MouseButton button)
 			{
 				GuiHelper.playClickSound();
+				if (!canClick || task.taskScreenOnly || !task.consumesResources()) return;
 				new MessageSubmitTask(task.id).sendToServer();
 				onBack();
 			}
@@ -153,7 +154,11 @@ public class GuiValidItems extends GuiBase
 			@Override
 			public void addMouseOverText(List<String> list)
 			{
-				if (canClick && !task.consumesResources())
+				if (task.taskScreenOnly)
+				{
+					list.add(I18n.format("ftbquests.task.ftbquests.item.screen_only_hint"));
+				}
+				else if (canClick && !task.consumesResources())
 				{
 					list.add(I18n.format("ftbquests.task.auto_detected"));
 				}
@@ -162,7 +167,7 @@ public class GuiValidItems extends GuiBase
 			@Override
 			public WidgetType getWidgetType()
 			{
-				return canClick && task.consumesResources() ? super.getWidgetType() : WidgetType.DISABLED;
+				return canClick && !task.taskScreenOnly && task.consumesResources() ? super.getWidgetType() : WidgetType.DISABLED;
 			}
 
 			@Override

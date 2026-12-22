@@ -14,6 +14,7 @@ import com.feed_the_beast.ftbquests.block.FTBQuestsBlocks;
 import com.feed_the_beast.ftbquests.quest.QuestData;
 import com.feed_the_beast.ftbquests.quest.QuestFile;
 import com.feed_the_beast.ftbquests.quest.ServerQuestFile;
+import com.feed_the_beast.ftbquests.quest.task.ItemTask;
 import com.feed_the_beast.ftbquests.quest.task.Task;
 import com.feed_the_beast.ftbquests.quest.task.TaskData;
 import com.feed_the_beast.ftbquests.util.ConfigQuestObject;
@@ -272,6 +273,24 @@ public class TileTaskScreenCore extends TileWithTeam implements IConfigCallback,
 
 	public void onClicked(EntityPlayerMP player, EnumHand hand, double x, double y)
 	{
+		if (!player.isSneaking() && isOwner(player))
+		{
+			TaskData target = getTaskData();
+			ItemStack held = player.getHeldItem(hand);
+			if (!held.isEmpty() && target != null && target.task instanceof ItemTask item && item.taskScreenOnly
+					&& item.canStart(target.data))
+			{
+				ItemStack remaining = target.insertItem(held, false, false, player);
+				if (remaining != held)
+				{
+					player.setHeldItem(hand, remaining);
+					player.inventory.markDirty();
+					player.openContainer.detectAndSendChanges();
+					return;
+				}
+			}
+		}
+
 		boolean editor = FTBQuests.canEdit(player);
 
 		if (editor || isOwner(player))
