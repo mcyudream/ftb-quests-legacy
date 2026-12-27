@@ -14,12 +14,12 @@ Minecraft **1.12.2** · **Cleanroom 0.4.0 正式版（无 alpha）** · **Java 2
 
 | 文件 | 版本 |
 | --- | --- |
-| FTB Quests | `FTBQuests-1202.10.0-modern.24.jar` |
+| FTB Quests | `FTBQuests-1202.10.0-modern.25.jar` |
 | FTB Library | `FTB-Library-NovaEng-5.5.4-modern.9.jar` |
 | FTB Utilities（原整合包使用时安装） | `FTB-Utilities-NovaEng-5.5.1-modern.3.jar` |
 | ItemFilters（必装，另从原发布页下载） | `1.0.4.2` |
 
-从 modern.23 更新时，客户端和服务端同时替换 Quests 和 Library。已安装 FTB Utilities 的整合包也更新到 modern.3。
+客户端和服务端同时更新 Quests。整合包继续使用 Library modern.9，已安装 FTB Utilities 的整合包使用 modern.3。
 
 只有 `-sources.jar` 后缀的文件为源码，不放进 mods。此仓库的 `media-api` / `mcp-server` 项目是编译接口，不能装进游戏。
 
@@ -28,6 +28,8 @@ Minecraft **1.12.2** · **Cleanroom 0.4.0 正式版（无 alpha）** · **Java 2
 Ponder、CraftTweaker／ZenScript、Media API 与 Minecraft MCP Server 保持可选，分别安装对应运行 Mod；[Ponder Legacy](https://github.com/mcyudream/ponder-legacy/releases) 无需随任务系统重复捆绑。公开发行的三个 FTB JAR 不内嵌媒体运行库，已有 Media API 的视频接入继续保留。
 
 ## 本版要点
+
+**Quests modern.25** 新增四套任务书主题、整合包默认主题与锁定、子章节折叠导航和自定义主题。可在任务书的调色板入口切换主题。[更新说明](docs/releases/1202.10.0-modern.25.md) · [主题配置指南](ftb-quests/docs/THEMES.md)
 
 **Quests modern.24 / Library modern.9** 修复流体选择器的拼音搜索。在简体中文下输入 `shui` 可以找到「水」。[更新说明](docs/releases/1202.10.0-modern.24.md)
 
@@ -48,9 +50,9 @@ Ponder、CraftTweaker／ZenScript、Media API 与 Minecraft MCP Server 保持可
 
 [中文输入与搜索](ftb-quests/docs/INPUT-AND-SEARCH.md) · [动画配置](ftb-quests/docs/ANIMATIONS.md) · [依赖环与编辑性能](ftb-quests/docs/LOADING-AND-EDITING.md)
 
-## Referred Quests 功能预览
+## Referred Quests 功能
 
-[预览 3](https://github.com/mcyudream/ftb-quests-legacy/releases/tag/1202.10.0-modern.24-referred.preview.3)只提供 Quests 替换包，沿用 `modern.24` 的前置和专服补丁。它不替代正式版；测试前先备份存档与任务定义，联机两端使用同一预览版。功能、限制和构建命令见[合并说明](docs/referred-quests-integration.md)。
+modern.25 包含预览 3 引入的任务进阶规则、奖励分组和可重复任务冷却。字段和使用说明见 [Referred Quests 合并记录](docs/referred-quests-integration.md)。
 
 ## 独立构建与 CI
 

@@ -34,6 +34,15 @@ public class PanelChapterHover extends Panel
 	}
 
 	private double slide() { return PanelTransition.supported() ? -6 * (1 - progress) : 0; }
+
+	void reset()
+	{
+		chapter = null;
+		closing = false;
+		visibility.snap(0);
+		setScrollY(0);
+		refreshWidgets();
+	}
 	@Override public int getMouseX() { return (int)Math.floor(super.getMouseX() - slide()); }
 	@Override public void updateMouseOver(int mouseX, int mouseY)
 	{
@@ -48,18 +57,20 @@ public class PanelChapterHover extends Panel
 		if (chapter != null)
 		{
 			type = 0;
+			boolean inline = treeGui.chapterPanel.inlineGroups();
 
-			for (Chapter c : treeGui.file.chapters)
+			if (!inline)
 			{
-				if (c.group == chapter.chapter && (treeGui.file.canEdit() || c.isVisible(treeGui.file.self)))
+				for (Chapter child : chapter.chapter.getChildren())
 				{
+					if (!treeGui.file.canEdit() && !child.isVisible(treeGui.file.self)) continue;
 					if (widgets.isEmpty())
 					{
 						type = 1;
 						add(new ButtonExpandedChapter(this, chapter.chapter));
 					}
 
-					ButtonExpandedChapter b = new ButtonExpandedChapter(this, c);
+					ButtonExpandedChapter b = new ButtonExpandedChapter(this, child);
 					b.setX(20);
 					add(b);
 				}
@@ -69,6 +80,9 @@ public class PanelChapterHover extends Panel
 			{
 				add(new ButtonExpandedChapter(this, chapter.chapter));
 			}
+			int left = treeGui.framed() ? inline ? treeGui.canvasLeft() : treeGui.canvasLeft() - 11
+					: treeGui.chapterWidth() > 20 ? treeGui.chapterWidth() - 5 : chapter.getX() - treeGui.getX();
+			int available = treeGui.canvasRight() - left - 1;
 			if (!chapter.chapter.subtitle.isEmpty())
 			{
 				var description = new com.feed_the_beast.ftblib.lib.gui.BlankPanel(this, "ChapterDescription")
@@ -79,13 +93,13 @@ public class PanelChapterHover extends Panel
 						if (com.feed_the_beast.ftbquests.client.DescriptionComponents.resizeMedia(this)) {
 							setHeight(Math.min(Math.max(20, align(WidgetLayout.VERTICAL)), Math.max(20, treeGui.height / 3)));
 							setScrollY(Math.max(0,Math.min(getScrollY(),getContentHeight()-height)));
-							parent.setHeight(Math.min(parent.align(WidgetLayout.VERTICAL), Math.max(20,treeGui.height-2)));
+							parent.setHeight(Math.min(parent.align(WidgetLayout.VERTICAL), availableHeight()));
 						}
 					}
 					@Override public void drawBackground(Theme theme, int x, int y, int w, int h)
 					{ theme.drawGui(x, y, w, h, com.feed_the_beast.ftblib.lib.gui.WidgetType.NORMAL); }
 				};
-				description.setWidth(Math.max(40, Math.min(240, treeGui.width - 24)));
+				description.setWidth(Math.max(20, Math.min(240, available - 4)));
 				description.setOnlyRenderWidgetsInside(true);
 				description.setOnlyInteractWithWidgetsInside(true);
 				com.feed_the_beast.ftbquests.client.DescriptionComponents.add(description, chapter.chapter.subtitle.toArray(new String[0]));
@@ -93,15 +107,15 @@ public class PanelChapterHover extends Panel
 				add(description);
 			}
 
-			setHeight(Math.min(align(WidgetLayout.VERTICAL), Math.max(20, treeGui.height - 2)));
-			setWidth(Math.max(20, getContentWidth()));
+			setHeight(Math.min(align(WidgetLayout.VERTICAL), availableHeight()));
+			setWidth(Math.max(20, Math.min(getContentWidth(), available)));
 
 			for (Widget widget : widgets)
 			{
 				widget.setWidth(width - widget.posX);
 			}
 
-			setX(chapter.getX());
+			setX(left);
 		}
 		else
 		{
@@ -110,13 +124,15 @@ public class PanelChapterHover extends Panel
 		}
 	}
 
+	private int availableHeight() { return Math.max(1, treeGui.canvasBottom() - treeGui.canvasTop()); }
+
 	@Override
 	public int getY()
 	{
 		if (chapter != null)
 		{
 			treeGui.chapterPanel.setOffset(true);
-			int y = Math.max(1, Math.min(chapter.getY() - 1, treeGui.height - height - 1));
+			int y = Math.max(treeGui.canvasTop(), Math.min(chapter.getY() - 1, treeGui.canvasBottom() - height));
 			treeGui.chapterPanel.setOffset(false);
 			return y;
 		}
@@ -169,9 +185,10 @@ public class PanelChapterHover extends Panel
 
 			for (Widget widget : treeGui.chapterPanel.widgets)
 			{
-				if (widget instanceof ButtonChapter && widget.isMouseOver())
+				if (treeGui.chapterPanel.isMouseOver() && widget instanceof ButtonChapter row && row.isMouseOver()
+						&& (!treeGui.chapterPanel.inlineGroups() || !row.chapter.subtitle.isEmpty()))
 				{
-					c = (ButtonChapter) widget;
+					c = row;
 				}
 			}
 
@@ -180,6 +197,7 @@ public class PanelChapterHover extends Panel
 				if (chapter == null) visibility.snap(0);
 				chapter = c;
 				closing = false;
+				setScrollY(0);
 				visibility.next(1, VisualConfig.sidebarAnimationMilliseconds);
 				refreshWidgets();
 			}

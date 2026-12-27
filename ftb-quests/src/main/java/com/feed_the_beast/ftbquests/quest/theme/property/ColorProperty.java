@@ -15,6 +15,7 @@ public class ColorProperty extends ThemeProperty<Color4I>
 	@Override
 	public Color4I parse(String string)
 	{
-		return Color4I.fromString(string);
+		Color4I color = Color4I.fromString(string);
+		return color == com.feed_the_beast.ftblib.lib.icon.Icon.EMPTY ? null : color;
 	}
 }

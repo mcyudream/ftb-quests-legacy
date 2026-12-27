@@ -45,6 +45,12 @@ public class PanelOtherButtonsTop extends PanelOtherButtons
 	@Override
 	public void alignWidgets()
 	{
-		setPosAndSize(treeGui.width - width, 1, width, align(WidgetLayout.VERTICAL));
+		if (treeGui.framed())
+		{
+			alignToolbar(treeGui.otherButtonsBottomPanel.posX - 4);
+			return;
+		}
+		for (var widget : widgets) widget.setSize(20, 18);
+		setPosAndSize(treeGui.width - 20, 1, 20, align(WidgetLayout.VERTICAL));
 	}
 }

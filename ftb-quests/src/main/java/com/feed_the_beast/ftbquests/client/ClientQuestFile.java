@@ -14,6 +14,7 @@ import com.feed_the_beast.ftbquests.quest.QuestData;
 import com.feed_the_beast.ftbquests.quest.QuestFile;
 import com.feed_the_beast.ftbquests.quest.task.Task;
 import com.feed_the_beast.ftbquests.quest.theme.QuestTheme;
+import com.feed_the_beast.ftbquests.quest.theme.ThemeLoader;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -123,6 +124,7 @@ public class ClientQuestFile extends QuestFile
 			pinnedQuests.add(i);
 		}
 
+		ThemeLoader.applySelection();
 		refreshGui();
 		FTBQuestsJEIHelper.refresh(this);
 	}
@@ -143,6 +145,19 @@ public class ClientQuestFile extends QuestFile
 	public boolean canEdit()
 	{
 		return editingMode;
+	}
+
+	public void refreshTheme()
+	{
+		clearCachedData();
+		if (questTreeGui != null) questTreeGui.refreshTheme();
+	}
+
+	@Override
+	public void editedFromGUI()
+	{
+		ThemeLoader.applySelection();
+		super.editedFromGUI();
 	}
 
 	public void refreshGui()

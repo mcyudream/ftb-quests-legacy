@@ -1,10 +1,42 @@
 [*]
 background:          ftblib:textures/gui/background_squares.png; color=#DCFFFFFF; tile_size=64
+book_layout:         classic
+book_toolbar:        {{panel}}
+book_back_icon:      ftblib:icons/back
+book_search_icon:    ftbquests:textures/gui/search.png
+book_theme_icon:     ftblib:icons/art
+zoom_out_icon:       ftblib:icons/remove
+zoom_in_icon:        ftblib:icons/add
+zoom_fit_icon:       ftblib:icons/compass
 extra_quest_shapes:  diamond, pentagon, hexagon, octagon, heart, gear
+canvas_background:  none
+canvas_image_aspect: 0
+canvas_shade:       transparent
+canvas_map:         none
+canvas_map_x:       0
+canvas_map_y:       0
+canvas_map_width:   12
+canvas_map_height:  8
+canvas_gradient_top: transparent
+canvas_gradient_bottom: transparent
+canvas_grid_spacing: 0
+canvas_grid_style:   lines
+canvas_grid_color:   #26758093
+navigation_background: {{widget_background}}
+chapter_sidebar_width: 20
+chapter_row_height:  18
+chapter_header_height: 0
+chapter_header:      {{panel}}
+chapter_progress_card: {{panel}}
+chapter_row:         none
+chapter_selected:    {{widget_background}}
+progress_track:      #44333333
+progress_fill:       #9BC600
 
 text_color:          #FFFFFF
 hover_text_color:    #FFFFA0
 disabled_text_color: #999999
+accent_color:        #FFFFFF
 
 widget_border:     #1B1D1E
 widget_background: #44000000
@@ -20,6 +52,9 @@ scroll_bar_background: {{widget_background}}
 scroll_bar:            {{button}} + {{widget_background}}; padding=1
 container_slot:        {{button}}; padding=-1
 text_box:              part:minecraft:textures/gui/container/enchanting_table.png; pos=0,185,108,19; corner=6
+editor_background:     #10171F
+editor_preview_background: #171E26
+editor_selection_color: #315D7B
 
 icon:                 none
 check_icon:           builtin
@@ -48,14 +83,30 @@ full_screen_quest:                  0
 tasks_text_color:                   #5555FF
 rewards_text_color:                 #FFAA00
 quest_view_background:              {{context_menu}}
+quest_view_header:                  none
+quest_view_placement:               center
+quest_view_width:                   212
+quest_view_scrim:                   #78212121
 quest_view_border:                  {{widget_border}}
 quest_view_title:                   #AAAAAA
+quest_node_fill:                    #212121
+quest_node_scale:                   1.0
+quest_lock_icon:                    none
+quest_node_inset:                   #96FFFFFF
+quest_node_border:                  #96FFFFFF
+quest_locked_border:                #999999
+quest_locked_overlay:               #64000000
+quest_selected_color:               #FFFFFF
+quest_hover_color:                  #64FFFFFF
 quest_completed_color:              #C856FF56
 quest_started_color:                #C800FFFF
 dependency_line_texture:            ftbquests:textures/gui/dependency.png
+dependency_line_style:              textured
 dependency_line_completed_color:    #64DC64
 dependency_line_requires_color:     #00C8C8
 dependency_line_required_for_color: #C8C800
+dependency_line_available_color:    transparent
+dependency_line_locked_color:       transparent
 dependency_line_selected_speed:     1.0
 dependency_line_unselected_speed:   0.0
 dependency_line_thickness:          0.17

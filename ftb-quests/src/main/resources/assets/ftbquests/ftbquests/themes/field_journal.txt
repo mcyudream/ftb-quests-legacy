@@ -1,0 +1,47 @@
+[*]
+theme_name: ftbquests.theme.field_journal
+theme_parent: ftbquests:observatory
+
+window: #2B3026
+navigation: #353F33
+surface: #3C4737
+raised: #485541
+selection: #596447
+outline: #788468
+ink: #F5EED7
+muted: #C4C9AF
+accent: #C5D394
+signal: #EFC490
+
+canvas_gradient_top: #D9CAA5
+canvas_gradient_bottom: #B7A47C
+canvas_background: ftbquests:textures/gui/themes/field_map.png
+canvas_image_aspect: 1.5
+canvas_shade: #15E9D2A3
+canvas_grid_style: dots
+canvas_grid_spacing: 11
+canvas_grid_color: #504F5543
+chapter_sidebar_width: 132
+chapter_row_height: 22
+chapter_header_height: 22
+chapter_selected: {{selection}}; border={{outline}}
+button: {{surface}}; border={{outline}}
+hover_button: {{selection}}; border={{signal}}
+
+quest_view_placement: center
+quest_view_scrim: #51212621
+quest_node_scale: 0.76
+quest_node_fill: #374636
+quest_node_inset: #626B50
+quest_node_border: #AEB888
+quest_locked_border: #59604A
+quest_locked_overlay: #67332E20
+quest_hover_color: #5AF3D293
+quest_started_color: #F4CB81
+quest_completed_color: #C9DC8C
+dependency_line_available_color: #C4617554
+dependency_line_style: thin
+dependency_line_locked_color: #AD837755
+dependency_line_requires_color: #516D36
+dependency_line_required_for_color: #9A4C36
+dependency_line_completed_color: #57733A

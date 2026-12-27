@@ -17,7 +17,9 @@ import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.math.MathUtils;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
+import com.feed_the_beast.ftbquests.client.CanvasMedia;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.client.ShaderBackground;
 import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
 import com.feed_the_beast.ftbquests.gui.GuiSelectQuestObject;
 import com.feed_the_beast.ftbquests.net.edit.MessageChangeProgress;
@@ -50,6 +52,7 @@ import java.util.List;
 
 public class GuiQuestTree extends GuiBase
 {
+	static final int FRAME = 6, TOOLBAR_Y = 5, TOOLBAR_HEIGHT = 22, BODY_Y = 33, GAP = 5;
 	public final ClientQuestFile file;
 	public double scrollWidth, scrollHeight;
 	public int prevMouseX, prevMouseY, grabbed;
@@ -61,6 +64,8 @@ public class GuiQuestTree extends GuiBase
 	public final PanelOtherButtonsTop otherButtonsTopPanel;
 	public final PanelChapterHover chapterHoverPanel;
 	public final PanelViewQuest viewQuestPanel;
+	private final PanelBookToolbar bookToolbar;
+	private final PanelCanvasControls canvasControls;
 	public final com.feed_the_beast.ftbquests.client.PanelTransition panelTransition = new com.feed_the_beast.ftbquests.client.PanelTransition();
 	public boolean movingObjects = false;
 	public int zoom = 16;
@@ -68,6 +73,7 @@ public class GuiQuestTree extends GuiBase
 	private final com.feed_the_beast.ftbquests.client.Easing zoomEasing = new com.feed_the_beast.ftbquests.client.Easing(16);
 	public long lastShiftPress = 0L;
 	public static boolean grid = false;
+	private boolean initialized;
 
 	public GuiQuestTree(ClientQuestFile q)
 	{
@@ -82,6 +88,8 @@ public class GuiQuestTree extends GuiBase
 		otherButtonsTopPanel = new PanelOtherButtonsTop(this);
 		chapterHoverPanel = new PanelChapterHover(this);
 		viewQuestPanel = new PanelViewQuest(this);
+		bookToolbar = new PanelBookToolbar(this);
+		canvasControls = new PanelCanvasControls(this);
 
 		selectChapter(null);
 	}
@@ -98,6 +106,11 @@ public class GuiQuestTree extends GuiBase
 		QuestTheme.currentObject = selectedChapter;
 		add(chapterPanel);
 		add(questPanel);
+		if (framed())
+		{
+			add(canvasControls);
+			add(bookToolbar);
+		}
 		add(otherButtonsBottomPanel);
 		add(otherButtonsTopPanel);
 		add(chapterHoverPanel);
@@ -111,6 +124,11 @@ public class GuiQuestTree extends GuiBase
 		otherButtonsBottomPanel.alignWidgets();
 		otherButtonsTopPanel.alignWidgets();
 		chapterPanel.alignWidgets();
+		if (framed())
+		{
+			bookToolbar.alignWidgets();
+			canvasControls.alignWidgets();
+		}
 	}
 
 	@Override
@@ -118,6 +136,35 @@ public class GuiQuestTree extends GuiBase
 	{
 		//Keyboard.enableRepeatEvents(true);
 		return setFullscreen();
+	}
+
+	@Override
+	public void onPostInit()
+	{
+		initialized = true;
+		chapterPanel.reveal(selectedChapter);
+	}
+
+	public void refreshTheme()
+	{
+		if (!initialized) return;
+		if (contextMenu != null) openContextMenu((Panel) null);
+		QuestTheme.currentObject = selectedChapter;
+		try
+		{
+			chapterPanel.refreshWidgets();
+			chapterPanel.reveal(selectedChapter);
+			chapterHoverPanel.reset();
+			otherButtonsTopPanel.refreshWidgets();
+			otherButtonsBottomPanel.refreshWidgets();
+			questPanel.refreshForEdit();
+			viewQuestPanel.refreshWidgets();
+			refreshWidgets();
+		}
+		finally
+		{
+			QuestTheme.currentObject = null;
+		}
 	}
 
 	@Override
@@ -139,7 +186,11 @@ public class GuiQuestTree extends GuiBase
 				// External screens (settings, Ponder, inventory) bypass GuiBase.closeGui.
 				// Release GPU resources while retaining the book state for the return path.
 				try { super.onGuiClosed(); }
-				finally { panelTransition.close(); }
+				finally
+				{
+					panelTransition.close();
+					QuestTheme.currentObject = null;
+				}
 			}
 		};
 	}
@@ -153,6 +204,7 @@ public class GuiQuestTree extends GuiBase
 			selectedChapter = chapter;
 			questPanel.refreshWidgets();
 			questPanel.resetScroll();
+			if (initialized) chapterPanel.reveal(chapter);
 		}
 	}
 
@@ -164,6 +216,11 @@ public class GuiQuestTree extends GuiBase
 		if (viewQuestPanel.quest != quest || viewQuestPanel.isClosing())
 		{
 			viewQuestPanel.showQuest(quest);
+			if (framed() && viewQuestPanel.dockWidth() > 0)
+			{
+				questPanel.alignWidgets();
+				questPanel.reveal(quest);
+			}
 		}
 	}
 
@@ -420,26 +477,7 @@ public class GuiQuestTree extends GuiBase
 			{
 				if (now - lastShiftPress <= 400L)
 				{
-					ConfigQuestObject c = new ConfigQuestObject(file, 0, QuestObjectType.CHAPTER.or(QuestObjectType.QUEST));
-					GuiSelectQuestObject gui = new GuiSelectQuestObject(c, this, () -> {
-						QuestObjectBase o = file.getBase(c.getObject());
-
-						if (o instanceof Chapter)
-						{
-							selectChapter((Chapter) o);
-						}
-						else if (o instanceof Quest)
-						{
-							zoom = 20;
-							selectChapter(((Quest) o).chapter);
-							viewQuestPanel.hidePanel = false;
-							viewQuest((Quest) o);
-						}
-					});
-
-					gui.focus();
-					gui.setTitle(I18n.format("gui.search_box"));
-					gui.openGui();
+					openSearch();
 				}
 
 				lastShiftPress = 0L;
@@ -447,6 +485,26 @@ public class GuiQuestTree extends GuiBase
 		}
 
 		return false;
+	}
+
+	void openSearch()
+	{
+		ConfigQuestObject choice = new ConfigQuestObject(file, 0, QuestObjectType.CHAPTER.or(QuestObjectType.QUEST));
+		GuiSelectQuestObject search = new GuiSelectQuestObject(choice, this, () -> {
+			QuestObjectBase object = file.getBase(choice.getObject());
+			if (object instanceof Chapter chapter) selectChapter(chapter);
+			else if (object instanceof Quest quest)
+			{
+				zoom = 20;
+				selectChapter(quest.chapter);
+				viewQuestPanel.hidePanel = false;
+				viewQuest(quest);
+				if (framed()) questPanel.scrollTo(quest.x, quest.y);
+			}
+		});
+		search.focus();
+		search.setTitle(I18n.format("gui.search_box"));
+		search.openGui();
 	}
 
 	@Override
@@ -510,31 +568,84 @@ public class GuiQuestTree extends GuiBase
 		questPanel.scrollTo(sx, sy);
 	}
 
+	int chapterWidth()
+	{
+		int configured = QuestTheme.instance.get(ThemeProperties.CHAPTER_SIDEBAR_WIDTH);
+		int available = Math.min(configured, framed() ? width / 4 : width * 2 / 5);
+		return available >= 64 ? available : 20;
+	}
+
+	int canvasTop()
+	{
+		return (framed() ? BODY_Y : 1) + QuestTheme.instance.get(ThemeProperties.CHAPTER_HEADER_HEIGHT);
+	}
+
+	int canvasRight()
+	{
+		return width - (framed() ? FRAME : otherButtonsTopPanel.width);
+	}
+
+	int canvasLeft() { return chapterWidth() + (framed() ? FRAME + GAP : 0); }
+	int canvasBottom() { return height - (framed() ? FRAME : 1); }
+	int chaptersTop() { return framed() ? BODY_Y + (chapterWidth() > 20 ? 46 : 2) : canvasTop(); }
+
+	int canvasEnd()
+	{
+		int dock = framed() ? viewQuestPanel.dockWidth() : 0;
+		return canvasRight() - (dock > 0 ? dock + GAP : 0);
+	}
+
+	boolean framed() { return QuestTheme.instance.get(ThemeProperties.BOOK_LAYOUT).equalsIgnoreCase("framed"); }
+
+	void fitChapter()
+	{
+		if (selectedChapter == null) return;
+		questPanel.updateMinMax();
+		double spanX = Math.max(1, questPanel.questMaxX - questPanel.questMinX - 80);
+		double spanY = Math.max(1, questPanel.questMaxY - questPanel.questMinY - 60);
+		double scale = 1.5 + ThemeProperties.QUEST_SPACING.get(selectedChapter) / 4;
+		zoom = MathHelper.clamp((int) Math.min((questPanel.width - 32) / (spanX * scale), (questPanel.height - 42) / (spanY * scale)), 4, 28);
+		renderedZoom = zoom;
+		zoomEasing.snap(zoom);
+		questPanel.resetScroll();
+	}
+
 	@Override
 	public void drawBackground(Theme theme, int x, int y, int w, int h)
 	{
 		animateZoom();
 		QuestTheme.currentObject = selectedChapter;
 		super.drawBackground(theme, x, y, w, h);
-		com.feed_the_beast.ftbquests.client.ShaderBackground.draw(x + 20, y + 1, w - 40, h - 2);
+		int left = canvasLeft();
+		int top = canvasTop();
+		int right = canvasEnd();
+		int canvasWidth = right - left;
+		int canvasHeight = canvasBottom() - top;
+		if (questPanel.width != canvasWidth || questPanel.height != canvasHeight)
+		{
+			questPanel.alignWidgets();
+			if (framed()) canvasControls.alignWidgets();
+		}
+		int inset = framed() ? 1 : 0;
+		QuestCanvasBackground.draw(selectedChapter, x + left + inset, y + top, canvasWidth - inset * 2, canvasHeight);
+		if (canvasWidth > 0 && canvasHeight > 0)
+		{
+			ShaderBackground.draw(x + left + inset, y + top, canvasWidth - inset * 2, canvasHeight);
+			if (selectedChapter != null) CanvasMedia.draw(selectedChapter.backgroundImage, x + left + inset, y + top, canvasWidth - inset * 2, canvasHeight, 255);
+		}
 
-		if(selectedChapter != null)
-        {
-            com.feed_the_beast.ftbquests.client.CanvasMedia.draw(selectedChapter.backgroundImage,x+20,y+1,w-40,h-2,255);
-            
-        }
-        int pw = 20;
-
-		Color4I borderColor = ThemeProperties.WIDGET_BORDER.get(selectedChapter);
-		Color4I backgroundColor = ThemeProperties.WIDGET_BACKGROUND.get(selectedChapter);
-
-		borderColor.draw(x + pw - 1, y + 1, 1, h - 2);
-		backgroundColor.draw(x + 1, y + 1, pw - 2, h - 2);
-
-		borderColor.draw(x + w - pw, y + 1, 1, h - 2);
-		backgroundColor.draw(x + w - pw + 1, y + 1, pw - 2, h - 2);
-
-		if(selectedChapter != null) com.feed_the_beast.ftbquests.client.CanvasMedia.draw(selectedChapter.sidebarImage,x+1,y+1,18,h-2,255);
+		if (framed()) drawFramedBook(theme, x, y, left, top, right);
+		else
+		{
+			Color4I borderColor = ThemeProperties.WIDGET_BORDER.get(selectedChapter);
+			var navigation = ThemeProperties.NAVIGATION_BACKGROUND.get(selectedChapter);
+			navigation.draw(x + 1, y + top, left - 2, canvasHeight);
+			navigation.draw(x + right + 1, y + 1, w - right - 2, h - 2);
+			if (selectedChapter != null) CanvasMedia.draw(selectedChapter.sidebarImage, x + 1, y + top, left - 2, canvasHeight, 255);
+			borderColor.draw(x + left - 1, y + 1, 1, h - 2);
+			borderColor.draw(x + right, y + 1, 1, h - 2);
+			if (top > 1) drawChapterHeader(theme, x, y, left, top, right);
+		}
 		if (grabbed != 0)
 		{
 			int mx = getMouseX();
@@ -563,11 +674,98 @@ public class GuiQuestTree extends GuiBase
 		}
 	}
 
+	private void drawFramedBook(Theme theme, int x, int y, int left, int top, int right)
+	{
+		int sidebar = chapterWidth();
+		int bottom = canvasBottom();
+		Color4I border = ThemeProperties.WIDGET_BORDER.get();
+		Color4I accent = ThemeProperties.ACCENT_COLOR.get();
+		ThemeProperties.BOOK_TOOLBAR.get().draw(x + FRAME, y + TOOLBAR_Y, width - FRAME * 2, TOOLBAR_HEIGHT);
+		ThemeProperties.NAVIGATION_BACKGROUND.get().draw(x + FRAME, y + BODY_Y, sidebar, bottom - BODY_Y);
+		if (selectedChapter != null) CanvasMedia.draw(selectedChapter.sidebarImage, x + FRAME + 1, y + BODY_Y + 1, sidebar - 2, bottom - BODY_Y - 2, 255);
+		GuiHelper.drawHollowRect(x + FRAME, y + BODY_Y, sidebar, bottom - BODY_Y, border, true);
+		if (sidebar > 20)
+		{
+			int cardX = x + FRAME + 4;
+			int cardWidth = sidebar - 8;
+			int progress = file.self == null ? 0 : file.getRelativeProgress(file.self);
+			String percentage = progress + "%";
+			int labelWidth = theme.getStringWidth(percentage);
+			ThemeProperties.CHAPTER_PROGRESS_CARD.get().draw(cardX, y + BODY_Y + 4, cardWidth, 25);
+			theme.drawString(theme.trimStringToWidth(I18n.format("ftbquests.theme.progress"), cardWidth - labelWidth - 16), cardX + 6, y + BODY_Y + 10);
+			theme.drawString(percentage, cardX + cardWidth - labelWidth - 6, y + BODY_Y + 10, accent, 0);
+			ThemeProperties.PROGRESS_TRACK.get().draw(cardX + 6, y + BODY_Y + 23, cardWidth - 12, 2);
+			if (progress > 0) ThemeProperties.PROGRESS_FILL.get().draw(cardX + 6, y + BODY_Y + 23, Math.max(1, (cardWidth - 12) * progress / 100), 2);
+			String title = I18n.format("ftbquests.theme.chapters");
+			theme.drawString(title, cardX + 2, y + BODY_Y + 34, ThemeProperties.DISABLED_TEXT_COLOR.get(), 0);
+			int labelEnd = cardX + 8 + theme.getStringWidth(title);
+			if (cardX + cardWidth > labelEnd) border.draw(labelEnd, y + BODY_Y + 38, cardX + cardWidth - labelEnd, 1);
+		}
+		GuiHelper.drawHollowRect(x + left, y + BODY_Y, right - left, bottom - BODY_Y, border, true);
+		int header = top - BODY_Y;
+		if (header <= 0) return;
+		ThemeProperties.CHAPTER_HEADER.get().draw(x + left + 1, y + BODY_Y + 1, right - left - 2, header - 1);
+		border.draw(x + left + 1, y + top - 1, right - left - 2, 1);
+		if (selectedChapter != null)
+		{
+			int size = Math.min(13, header - 3);
+			if (size > 0) selectedChapter.getIcon().draw(x + left + 6, y + BODY_Y + (header - size) / 2, size, size);
+			int textY = y + BODY_Y + (header - theme.getFontHeight()) / 2;
+			String progress = file.self == null ? "" : selectedChapter.getRelativeProgress(file.self) + "%";
+			int progressWidth = theme.getStringWidth(progress);
+			drawChapterTitle(theme, x + left + 24, textY, right - left - 37 - progressWidth);
+			theme.drawString(progress, x + right - progressWidth - 7, textY, ThemeProperties.DISABLED_TEXT_COLOR.get(), 0);
+		}
+	}
+
+	private void drawChapterHeader(Theme theme, int x, int y, int left, int top, int right)
+	{
+		var header = ThemeProperties.CHAPTER_HEADER.get(selectedChapter);
+		int textY = y + (top - theme.getFontHeight()) / 2;
+		header.draw(x + 1, y + 1, left - 2, top - 1);
+		if (left >= 64)
+		{
+			String progress = file.self == null ? "" : file.getRelativeProgress(file.self) + "%";
+			int progressWidth = theme.getStringWidth(progress);
+			String label = theme.trimStringToWidth(I18n.format("ftbquests.theme.chapters"), Math.max(1, left - progressWidth - 20));
+			theme.drawString(label, x + 8, textY, ThemeProperties.TEXT_COLOR.get(), 0);
+			theme.drawString(progress, x + left - progressWidth - 8, textY, ThemeProperties.ACCENT_COLOR.get(), 0);
+		}
+		header.draw(x + left, y + 1, right - left, top - 1);
+		if (selectedChapter == null) return;
+		int iconSize = Math.min(14, top - 3);
+		if (iconSize > 0) selectedChapter.getIcon().draw(x + left + 7, y + (top - iconSize) / 2, iconSize, iconSize);
+		int textX = left + Math.max(0, iconSize) + 13;
+		drawChapterTitle(theme, x + textX, textY, right - textX - 7);
+	}
+
+	private void drawChapterTitle(Theme theme, int x, int y, int available)
+	{
+		if (selectedChapter.hasGroup() && available >= 64)
+		{
+			String group = trimChapterTitle(theme, selectedChapter.group.getTitle(), available / 3) + " / ";
+			theme.drawString(group, x, y, ThemeProperties.DISABLED_TEXT_COLOR.get(selectedChapter), 0);
+			int groupWidth = theme.getStringWidth(group);
+			available -= groupWidth;
+			x += groupWidth;
+		}
+		String title = trimChapterTitle(theme, selectedChapter.getTitle(), available);
+		theme.drawString(title, x, y, ThemeProperties.TEXT_COLOR.get(selectedChapter), 0);
+	}
+
+	static String trimChapterTitle(Theme theme, String title, int width)
+	{
+		int ellipsisWidth = theme.getStringWidth("…");
+		if (theme.getStringWidth(title) <= width) return title;
+		if (width <= ellipsisWidth) return "";
+		return theme.trimStringToWidth(title, width - ellipsisWidth) + "…";
+	}
+
 	@Override
 	public void drawForeground(Theme theme, int x, int y, int w, int h)
 	{
 		Color4I borderColor = ThemeProperties.WIDGET_BORDER.get(selectedChapter);
-		GuiHelper.drawHollowRect(x, y, w, h, borderColor, false);
+		if (!framed()) GuiHelper.drawHollowRect(x, y, w, h, borderColor, false);
 		super.drawForeground(theme, x, y, w, h);
 	}
 

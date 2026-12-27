@@ -2,6 +2,8 @@ package com.feed_the_beast.ftbquests.texteditor;
 
 import com.feed_the_beast.ftblib.lib.gui.*;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
+import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
+import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiSelectItemStack;
@@ -201,10 +203,11 @@ public final class GuiDescriptionComponent extends GuiBase
     @Override public void onBack() { if (importing != null) { ClientMediaAssets.Import operation = importing; importing = null; operation.cancel(); } closeGui(true); }
     @Override public boolean onClosedByKey(int key) { if (key == Keyboard.KEY_ESCAPE) onBack(); return false; }
     @Override public void tick() { super.tick(); Keyboard.enableRepeatEvents(inputs.values().stream().anyMatch(TextBox::isFocused)); }
+    @Override public Theme getTheme() { return FTBQuestsTheme.INSTANCE; }
     @Override public void drawBackground(Theme theme, int x, int y, int w, int h) {
-        Color4I.rgb(0x18232D).draw(x, y, w, h);
-        theme.drawString(GuiQuestTextEditor.tr("component_title", GuiQuestTextEditor.tr("kind." + kind)), x + 8, y + 9, Color4I.WHITE, 0);
+        ThemeProperties.EDITOR_BACKGROUND.get().draw(x, y, w, h);
+        theme.drawString(GuiQuestTextEditor.tr("component_title", GuiQuestTextEditor.tr("kind." + kind)), x + 8, y + 9);
         String message = isImporting() ? GuiMediaFilePicker.tr(importing.phase(), importing.percent()) : error.isEmpty() ? status : error;
-        theme.drawString(theme.trimStringToWidth(message, w - 16), x + 8, y + h - 39, error.isEmpty() ? Color4I.GRAY : Color4I.RED, 0);
+        theme.drawString(theme.trimStringToWidth(message, w - 16), x + 8, y + h - 39, error.isEmpty() ? ThemeProperties.DISABLED_TEXT_COLOR.get() : Color4I.LIGHT_RED, 0);
     }
 }

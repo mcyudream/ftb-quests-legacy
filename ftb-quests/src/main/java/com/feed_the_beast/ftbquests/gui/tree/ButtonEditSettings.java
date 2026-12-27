@@ -7,12 +7,12 @@ import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.util.FileUtils;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.client.VisualSettings;
 import com.feed_the_beast.ftbquests.gui.GuiRewardTables;
 import com.feed_the_beast.ftbquests.net.edit.MessageChangeProgress;
 import com.feed_the_beast.ftbquests.quest.ChangeProgress;
 import com.feed_the_beast.ftbquests.quest.Chapter;
 import com.feed_the_beast.ftbquests.quest.Quest;
-import com.feed_the_beast.ftbquests.quest.theme.ThemeLoader;
 import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
@@ -138,12 +138,7 @@ public class ButtonEditSettings extends ButtonTab
 			}
 		}));
 
-		contextMenu.add(new ContextMenuItem(I18n.format("ftbquests.gui.reload_theme"), ThemeProperties.RELOAD_ICON.get(), () -> {
-			Minecraft mc = Minecraft.getMinecraft();
-			mc.getTextureManager().onResourceManagerReload(mc.getResourceManager());
-			ThemeLoader.loadTheme(mc.getResourceManager());
-			ClientQuestFile.INSTANCE.refreshGui();
-		}));
+		contextMenu.add(new ContextMenuItem(I18n.format("ftbquests.gui.reload_theme"), ThemeProperties.RELOAD_ICON.get(), VisualSettings::reloadThemes));
 
 		contextMenu.add(new ContextMenuItem(I18n.format("ftbquests.gui.wiki"), GuiIcons.INFO, () -> handleClick("https://faq.ftb.world/books/ftb-quests-112")));
 

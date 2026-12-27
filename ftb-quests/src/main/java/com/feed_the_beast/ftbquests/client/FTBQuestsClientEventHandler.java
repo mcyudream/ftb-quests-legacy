@@ -14,6 +14,8 @@ import com.feed_the_beast.ftbquests.quest.Chapter;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.loot.LootCrate;
 import com.feed_the_beast.ftbquests.quest.task.ObservationTask;
+import com.feed_the_beast.ftbquests.quest.theme.BookThemeSettings;
+import com.feed_the_beast.ftbquests.quest.theme.ThemeLoader;
 import com.feed_the_beast.ftbquests.quest.task.Task;
 import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 import com.feed_the_beast.ftbquests.tile.TilePlayerDetector;
@@ -40,6 +42,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.ArrayList;
@@ -58,6 +61,19 @@ public class FTBQuestsClientEventHandler
 
 	private static ObservationTask currentlyObserving = null;
 	private static long currentlyObservingTime = 0L;
+
+	@SubscribeEvent
+	public static void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event)
+	{
+		ClientQuestFile file = ClientQuestFile.INSTANCE;
+		Minecraft.getMinecraft().addScheduledTask(() -> {
+			if (file != null && file == ClientQuestFile.INSTANCE)
+			{
+				file.bookTheme = BookThemeSettings.INHERIT;
+				ThemeLoader.applySelection();
+			}
+		});
+	}
 
 	private static void addModel(Item item, String variant)
 	{

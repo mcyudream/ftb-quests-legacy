@@ -1,0 +1,45 @@
+[*]
+theme_name: ftbquests.theme.cloud_harbor
+theme_parent: ftbquests:observatory
+
+window: #162D46
+navigation: #1D3A51
+surface: #22455A
+raised: #2A5369
+selection: #2E657A
+outline: #4B788F
+ink: #F3F8F6
+muted: #B4D0DA
+accent: #A9E6E4
+signal: #FFBA9D
+
+canvas_gradient_top: #4995BD
+canvas_gradient_bottom: #C1E8E9
+canvas_background: ftbquests:textures/gui/themes/harbor_sky.png
+canvas_image_aspect: 1.5
+canvas_map: ftbquests:textures/gui/themes/harbor_island.png
+canvas_map_width: 13.2
+canvas_map_height: 8.8
+canvas_map_y: 0.38
+canvas_grid_spacing: 0
+chapter_sidebar_width: 130
+chapter_row_height: 23
+chapter_header_height: 21
+chapter_header: {{raised}}; border={{outline}}; border_round_edges
+progress_track: {{navigation}}
+
+quest_view_width: 165
+quest_node_scale: 0.74
+quest_node_fill: #174663
+quest_node_inset: #3C7890
+quest_node_border: #BFF0F1
+quest_locked_border: #366584
+quest_locked_overlay: #39243B53
+quest_hover_color: #55DEF1E5
+quest_completed_color: #B1ECAD
+dependency_line_available_color: #D7386C83
+dependency_line_style: thin
+dependency_line_locked_color: #B24A718E
+dependency_line_requires_color: #9C4339
+dependency_line_required_for_color: #18566C
+dependency_line_completed_color: #306F4C

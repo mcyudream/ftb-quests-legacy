@@ -1,0 +1,6 @@
+[*]
+theme_parent: ftbquests:observatory
+canvas_gradient_top: #220F33
+
+[quest & #milestone]
+quest_node_border: #F2C7FF

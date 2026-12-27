@@ -3,6 +3,8 @@ package com.feed_the_beast.ftbquests.client;
 import com.feed_the_beast.ftblib.lib.gui.*;
 import com.feed_the_beast.ftblib.lib.icon.*;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
+import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
+import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 import com.feed_the_beast.ftbquests.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
@@ -37,7 +39,7 @@ public final class GuiMediaFilePicker extends GuiBase
             @Override public void addWidgets() {
                 for (Entry entry : entries) add(new SimpleTextButton(this, (entry.directory ? "[+] " : "") + entry.path.getFileName(), Icon.EMPTY) {
                     @Override public void onClicked(MouseButton button) { if (button.isLeft()) { if (entry.directory) browse(entry.path); else { selected = entry.path; path.setText(selected.toString(), false); } } }
-                    @Override public void drawBackground(Theme theme, int x, int y, int w, int h) { if (entry.path.equals(selected)) Color4I.rgb(0x36526A).draw(x,y,w,h); else super.drawBackground(theme,x,y,w,h); }
+                    @Override public WidgetType getWidgetType() { return entry.path.equals(selected) ? WidgetType.MOUSE_OVER : super.getWidgetType(); }
                 });
             }
             @Override public void alignWidgets() { int y = 0; for (Widget widget : widgets) { widget.setPosAndSize(0,y,width,20); y += 21; } scroll.setMaxValue(y); }
@@ -108,8 +110,10 @@ public final class GuiMediaFilePicker extends GuiBase
     @Override public boolean onClosedByKey(int key) { if (key == Keyboard.KEY_ESCAPE) { closed = true; closeGui(true); } return false; }
     @Override public void onBack() { closed = true; closeGui(true); }
     @Override public void tick() { super.tick(); Keyboard.enableRepeatEvents(path.isFocused()); }
+    @Override public Theme getTheme() { return FTBQuestsTheme.INSTANCE; }
     @Override public void drawBackground(Theme theme,int x,int y,int w,int h) {
-        Color4I.rgb(0x18232D).draw(x,y,w,h); theme.drawString(tr(video ? "choose_video" : "choose_image"),x+8,y+9,Color4I.WHITE,0);
-        theme.drawString(theme.trimStringToWidth(status,w-16),x+8,y+h-45,failed ? Color4I.RED : Color4I.GRAY,0);
+        ThemeProperties.EDITOR_BACKGROUND.get().draw(x,y,w,h);
+        theme.drawString(tr(video ? "choose_video" : "choose_image"),x+8,y+9);
+        theme.drawString(theme.trimStringToWidth(status,w-16),x+8,y+h-45,failed ? Color4I.LIGHT_RED : ThemeProperties.DISABLED_TEXT_COLOR.get(),0);
     }
 }

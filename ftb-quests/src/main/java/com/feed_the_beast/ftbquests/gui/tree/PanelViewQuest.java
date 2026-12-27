@@ -4,12 +4,15 @@ import com.feed_the_beast.ftblib.lib.gui.BlankPanel;
 import com.feed_the_beast.ftblib.lib.gui.Button;
 import com.feed_the_beast.ftblib.lib.gui.ColorWidget;
 import com.feed_the_beast.ftblib.lib.gui.ContextMenuItem;
+import com.feed_the_beast.ftblib.lib.gui.GuiIcons;
 import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.gui.SimpleButton;
+import com.feed_the_beast.ftblib.lib.gui.SimpleTextButton;
 import com.feed_the_beast.ftblib.lib.gui.TextField;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.Widget;
 import com.feed_the_beast.ftblib.lib.gui.WidgetLayout;
+import com.feed_the_beast.ftblib.lib.gui.WidgetType;
 import com.feed_the_beast.ftblib.lib.gui.WidgetVerticalSpace;
 import com.feed_the_beast.ftblib.lib.gui.misc.CompactGridLayout;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
@@ -54,6 +57,8 @@ public class PanelViewQuest extends Panel
 	private double progress = 1;
 	private String title = "";
 	private Icon icon = Icon.EMPTY;
+	private Quest laidOutQuest;
+	private static final int FRAMED_HEADER = 39;
 	public Button buttonClose;
 	public Button buttonOnScreen;
 	public Button buttonOpenDependencies;
@@ -119,21 +124,40 @@ public class PanelViewQuest extends Panel
 	@Override
 	public void addWidgets()
 	{
+		double scroll = quest == laidOutQuest && panelContent != null ? panelContent.getScrollY() : 0;
 		setPosAndSize(-1, -1, 1, 1);
 
 		if (quest == null || hidePanel)
 		{
+			laidOutQuest = null;
 			return;
 		}
 
 		QuestObjectBase prev = QuestTheme.currentObject;
 		QuestTheme.currentObject = quest;
+		try
+		{
+			buildQuestWidgets(scroll);
+			laidOutQuest = quest;
+		}
+		finally
+		{
+			QuestTheme.currentObject = prev;
+		}
+	}
 
+	private void buildQuestWidgets(double scroll)
+	{
 		setScrollX(0);
 		setScrollY(0);
 
 		title = quest.getTitle();
 		icon = quest.getIcon();
+		if (gui.framed())
+		{
+			buildFramedDetail(scroll);
+			return;
+		}
 
 		int w = Math.max(200, gui.getTheme().getStringWidth(title) + (quest.hasRepeatCooldown() ? 76 : 50));
 
@@ -205,14 +229,22 @@ public class PanelViewQuest extends Panel
 		w = Math.max(w, ww * 2 + 10);
 		w = Math.max(w, quest.minWidth);
 
-		if (ThemeProperties.FULL_SCREEN_QUEST.get(quest) == 1)
+		if (isFullScreen())
 		{
 			w = gui.width - 1;
+		}
+		else if (isDocked())
+		{
+			w = Math.min(gui.canvasRight() - gui.chapterWidth() - 108, Math.max(quest.minWidth, ThemeProperties.QUEST_VIEW_WIDTH.get(quest)));
+		}
+		else
+		{
+			w = Math.min(w, gui.width - 4);
 		}
 
 		if (w % 2 == 0)
 		{
-			w++;
+			w--;
 		}
 
 		setWidth(w);
@@ -315,7 +347,8 @@ public class PanelViewQuest extends Panel
 
 		if (!desc.isEmpty())
 		{
-			panelText.add(new TextField(panelText).addFlags(Theme.CENTERED).setMaxWidth(panelText.width).setSpacing(9).setText(TextFormatting.ITALIC + TextFormatting.GRAY.toString() + desc));
+			panelText.add(new TextField(panelText).addFlags(Theme.CENTERED).setMaxWidth(panelText.width).setSpacing(9)
+					.setColor(ThemeProperties.DISABLED_TEXT_COLOR.get(quest)).setText(TextFormatting.ITALIC + desc));
 		}
 
 		boolean showText = !quest.hideTextUntilComplete || gui.file.self != null && quest.isComplete(gui.file.self);
@@ -344,23 +377,17 @@ public class PanelViewQuest extends Panel
 		{
 			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(w2, 0, 1, h + 40));
 			panelText.setHeight(0);
-			setHeight(Math.min(panelContent.getContentHeight(), parent.height - 10));
+			layoutPanel(panelContent.getContentHeight());
 		}
 		else
 		{
 			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(w2, 0, 1, 16 + h + 6));
 			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(1, 16 + h + 6, panelContent.width - 2, 1));
 			panelText.setHeight(panelText.align(new WidgetLayout.Vertical(0, 0, 1)));
-			setHeight(Math.min(panelContent.getContentHeight() + 20, parent.height - 10));
+			layoutPanel(panelContent.getContentHeight() + 20);
 		}
 
-		if (ThemeProperties.FULL_SCREEN_QUEST.get(quest) == 1)
-		{
-			height = gui.height;
-		}
-
-		setPos((parent.width - width) / 2, (parent.height - height) / 2);
-		panelContent.setHeight(height - 17);
+		panelContent.setScrollY(Math.max(0, Math.min(scroll, panelContent.getContentHeight() - panelContent.height)));
 
 		/* Put this somewhere
 		boolean addedText = false;
@@ -409,7 +436,209 @@ public class PanelViewQuest extends Panel
 		}
 		*/
 
-		QuestTheme.currentObject = prev;
+	}
+
+	private void buildFramedDetail(double scroll)
+	{
+		int dock = dockWidth();
+		setWidth(isFullScreen() ? gui.width : dock > 0 ? dock : Math.min(gui.width - 12, Math.max(212, quest.minWidth)));
+		add(buttonClose = new ButtonCloseViewQuest(this));
+		buttonClose.setPosAndSize(width - 17, 4, 13, 13);
+		add(buttonOnScreen = new ButtonPinViewQuest(this));
+		buttonOnScreen.setPosAndSize(width - 32, 4, 13, 13);
+		if (quest.hasRepeatCooldown())
+		{
+			LabelCanRepeatQuest repeat = new LabelCanRepeatQuest(this, quest);
+			repeat.setPosAndSize(width - 47, 4, 13, 13);
+			add(repeat);
+		}
+		buttonOpenDependencies = buttonOpenDependants = null;
+
+		add(panelContent = new BlankPanel(this, "ContentPanel") {
+			@Override public int getContentHeight() { return com.feed_the_beast.ftbquests.client.DescriptionComponents.contentHeight(this) + 5; }
+		});
+		panelContent.setPosAndSize(0, FRAMED_HEADER, width, 0);
+		int inner = width - 16;
+		boolean canEdit = gui.file.canEdit();
+		panelText = new BlankPanel(panelContent, "TextPanel");
+		panelText.setWidth(inner - 2);
+		String subtitle = quest.getSubtitle();
+		if (!subtitle.isEmpty())
+		{
+			panelText.add(new TextField(panelText).setMaxWidth(panelText.width).setSpacing(11)
+					.setColor(ThemeProperties.DISABLED_TEXT_COLOR.get(quest)).setText(subtitle));
+		}
+		if (!quest.hideTextUntilComplete || gui.file.self != null && quest.isComplete(gui.file.self))
+		{
+			if (quest.getDescription().length > 0)
+			{
+				if (!subtitle.isEmpty()) panelText.add(new WidgetVerticalSpace(panelText, 3));
+				com.feed_the_beast.ftbquests.client.DescriptionComponents.add(panelText, quest.getDescription());
+			}
+			if (!quest.guidePage.isEmpty()) panelText.add(new ButtonOpenInGuide(panelText, quest));
+		}
+		if (!panelText.widgets.isEmpty())
+		{
+			panelText.setHeight(panelText.align(new WidgetLayout.Vertical(2, 1, 1)));
+			panelContent.add(panelText);
+		}
+
+		panelTasks = new BlankPanel(panelContent, "TasksPanel");
+		panelRewards = new BlankPanel(panelContent, "RewardsPanel");
+		List<Task> tasks = quest.tasks.stream().filter(task -> canEdit || !task.invisible).toList();
+		List<Reward> rewards = quest.rewards.stream().filter(reward -> canEdit || reward.getAutoClaimType() != RewardAutoClaim.INVISIBLE).toList();
+		section("ftbquests.tasks", ThemeProperties.TASKS_TEXT_COLOR.get(quest), () -> {
+			long complete = gui.file.self == null ? 0 : tasks.stream().filter(task -> task.isComplete(gui.file.self)).count();
+			return complete + " / " + tasks.size();
+		});
+		for (Task task : tasks)
+		{
+			ButtonTask row = new ButtonTask(panelTasks, task)
+			{
+				@Override public void draw(Theme theme, int x, int y, int w, int h)
+				{
+					var data = gui.file.self == null ? null : gui.file.self.getTaskData(task);
+					String status = data == null ? "" : task.isComplete(gui.file.self) ? I18n.format("ftbquests.theme.completed")
+							: data.getProgressString() + " / " + task.getMaxProgressString();
+					drawDetailRow(theme, x, y, w, h, getWidgetType(), getTitle(), status);
+					if (task instanceof com.feed_the_beast.ftbquests.quest.task.CheckmarkTask && data != null && data.isComplete())
+						ThemeProperties.CHECK_ICON.get().draw(x + 4, y + 4, 16, 16);
+					else drawIcon(theme, x + 4, y + 4, 16, 16);
+				}
+			};
+			row.setSize(inner, 24);
+			panelTasks.add(row);
+		}
+		if (canEdit) panelTasks.add(new ButtonAddTask(panelTasks, quest));
+		if (panelTasks.widgets.isEmpty()) addEmpty(panelTasks, "ftbquests.gui.no_tasks");
+		finishRows(panelTasks, inner);
+
+		section("ftbquests.rewards", ThemeProperties.REWARDS_TEXT_COLOR.get(quest), () -> Integer.toString(rewards.size()));
+		for (Reward reward : rewards)
+		{
+			ButtonReward row = new ButtonReward(panelRewards, reward)
+			{
+				@Override public void draw(Theme theme, int x, int y, int w, int h)
+				{
+					String status = "ftbquests.theme.locked";
+					if (gui.file.self != null && gui.file.self.isRewardClaimedSelf(reward)) status = "ftbquests.theme.claimed";
+					else if (gui.file.self != null && quest.isComplete(gui.file.self)) status = "ftbquests.theme.claimable";
+					drawDetailRow(theme, x, y, w, h, getWidgetType(), getTitle(), I18n.format(status));
+					drawIcon(theme, x + 4, y + 4, 16, 16);
+				}
+			};
+			row.setSize(inner, 24);
+			panelRewards.add(row);
+		}
+		if (canEdit) panelRewards.add(new ButtonAddReward(panelRewards, quest));
+		if (panelRewards.widgets.isEmpty()) addEmpty(panelRewards, "ftbquests.gui.no_rewards");
+		finishRows(panelRewards, inner);
+
+		addLinkedQuests("ftbquests.theme.prerequisites", quest.dependencies);
+		addLinkedQuests("ftbquests.theme.following", quest.getDependants());
+		layoutFramedRows();
+		layoutPanel(panelContent.getContentHeight() + FRAMED_HEADER + 2);
+		panelContent.setScrollY(Math.max(0, Math.min(scroll, panelContent.getContentHeight() - panelContent.height)));
+	}
+
+	private void section(String label, Color4I color, java.util.function.Supplier<String> counter)
+	{
+		panelContent.add(new Widget(panelContent)
+		{
+			{ setSize(PanelViewQuest.this.width - 16, 13); }
+
+			@Override public void draw(Theme theme, int x, int y, int w, int h)
+			{
+				String count = counter.get();
+				int countWidth = theme.getStringWidth(count);
+				String title = theme.trimStringToWidth(I18n.format(label), Math.max(1, w - countWidth - 10));
+				int textWidth = theme.getStringWidth(title);
+				theme.drawString(title, x, y + 2, color, 0);
+				if (w - textWidth - countWidth > 12) ThemeProperties.WIDGET_BORDER.get().draw(x + textWidth + 6, y + 6, w - textWidth - countWidth - 12, 1);
+				theme.drawString(count, x + w - countWidth, y + 2, ThemeProperties.DISABLED_TEXT_COLOR.get(), 0);
+			}
+		});
+	}
+
+	private void addEmpty(BlankPanel panel, String key)
+	{
+		panel.add(new TextField(panel).setColor(ThemeProperties.DISABLED_TEXT_COLOR.get(quest)).setText(I18n.format(key)));
+	}
+
+	private void finishRows(BlankPanel panel, int w)
+	{
+		panel.setSize(w, panel.align(new WidgetLayout.Vertical(0, 2, 1)));
+		panelContent.add(panel);
+	}
+
+	private void drawDetailRow(Theme theme, int x, int y, int w, int h, WidgetType type, String name, String status)
+	{
+		theme.drawButton(x, y, w, h, type);
+		theme.drawContainerSlot(x + 2, y + 2, 20, 20);
+		int available = Math.max(1, w - 30);
+		theme.drawString(theme.trimStringToWidth(name, available), x + 27, y + (status.isEmpty() ? 8 : 4), theme.getContentColor(type), 0);
+		if (!status.isEmpty()) theme.drawString(theme.trimStringToWidth(status, available), x + 27, y + 13, ThemeProperties.DISABLED_TEXT_COLOR.get(), 0);
+	}
+
+	private void addLinkedQuests(String label, Collection<QuestObject> objects)
+	{
+		List<QuestObject> visible = objects.stream().filter(object -> gui.file.canEdit() || object.isVisible(gui.file.self)).toList();
+		if (visible.isEmpty()) return;
+		section(label, ThemeProperties.ACCENT_COLOR.get(quest), () -> Integer.toString(visible.size()));
+		for (QuestObject other : visible)
+		{
+			SimpleTextButton row = new SimpleTextButton(panelContent, other.getTitle(), other.getIcon())
+			{
+				@Override public void onClicked(MouseButton button)
+				{
+					if (button.isLeft()) gui.open(other, true);
+				}
+			};
+			row.setSize(width - 16, 16);
+			panelContent.add(row);
+		}
+	}
+
+	private void layoutFramedRows()
+	{
+		int y = 5;
+		for (Widget widget : panelContent.widgets)
+		{
+			widget.setPos(8, y);
+			y += widget.height + (widget instanceof Panel ? 5 : 2);
+		}
+	}
+
+	private boolean isFullScreen()
+	{
+		return ThemeProperties.FULL_SCREEN_QUEST.get(quest) == 1;
+	}
+
+	int dockWidth()
+	{
+		if (quest == null || hidePanel || isFullScreen() || !ThemeProperties.QUEST_VIEW_PLACEMENT.get(quest).equalsIgnoreCase("right")) return 0;
+		int available = gui.canvasRight() - gui.canvasLeft() - (gui.framed() ? 158 : 108);
+		if (available < Math.max(gui.framed() ? 152 : 170, quest.minWidth)) return 0;
+		int width = Math.min(available, Math.max(quest.minWidth, ThemeProperties.QUEST_VIEW_WIDTH.get(quest)));
+		return width % 2 == 0 && !gui.framed() ? width - 1 : width;
+	}
+
+	private boolean isDocked() { return dockWidth() > 0; }
+
+	private void layoutPanel(int contentHeight)
+	{
+		if (isDocked())
+		{
+			int top = gui.framed() ? GuiQuestTree.BODY_Y : gui.canvasTop();
+			setHeight(gui.canvasBottom() - top);
+			setPos(gui.canvasRight() - width, top);
+		}
+		else
+		{
+			setHeight(isFullScreen() ? gui.height : Math.min(contentHeight, parent.height - 10));
+			setPos((parent.width - width) / 2, (parent.height - height) / 2);
+		}
+		panelContent.setHeight(height - (gui.framed() ? FRAMED_HEADER + 1 : 17));
 	}
 
 	private void showList(Collection<QuestObject> c)
@@ -456,9 +685,8 @@ public class PanelViewQuest extends Panel
 		if (quest != null && !hidePanel && !closing && panelText != null && com.feed_the_beast.ftbquests.client.DescriptionComponents.resizeMedia(panelText))
 		{
 			panelText.setHeight(panelText.align(new WidgetLayout.Vertical(0, 0, 1)));
-			setHeight(ThemeProperties.FULL_SCREEN_QUEST.get(quest) == 1 ? gui.height : Math.min(panelContent.getContentHeight() + 20, parent.height - 10));
-			setPos((parent.width - width) / 2, (parent.height - height) / 2);
-			panelContent.setHeight(height - 17);
+			if (gui.framed()) layoutFramedRows();
+			layoutPanel(panelContent.getContentHeight() + (gui.framed() ? FRAMED_HEADER + 2 : 20));
 			panelContent.setScrollY(Math.max(0, Math.min(panelContent.getScrollY(), panelContent.getContentHeight() - panelContent.height)));
 		}
 	}
@@ -484,7 +712,11 @@ public class PanelViewQuest extends Panel
 			try
 			{
 				GlStateManager.translate(0F, 0F, 500F);
-				Color4I.DARK_GRAY.withAlpha((int)Math.round(120 * progress)).draw(gui.getX(), gui.getY(), gui.width, gui.height);
+				if (!isDocked())
+				{
+					Color4I scrim = ThemeProperties.QUEST_VIEW_SCRIM.get(quest);
+					scrim.withAlpha((int) Math.round(scrim.alphai() * progress)).draw(gui.getX(), gui.getY(), gui.width, gui.height);
+				}
 				transition.draw(() -> super.draw(theme, x, y, w, h), progress, scale(), x + w / 2D, y + h / 2D, 0, slide());
 			}
 			finally
@@ -510,9 +742,46 @@ public class PanelViewQuest extends Panel
 		Icon background = ThemeProperties.QUEST_VIEW_BACKGROUND.get();
 		background.draw(x, y, w, h);
 		if (quest != null) com.feed_the_beast.ftbquests.client.CanvasMedia.draw(quest.viewBackgroundImage, x, y, w, h, 255);
-		theme.drawString(title, x + w / 2, y + 4, ThemeProperties.QUEST_VIEW_TITLE.get(), Theme.CENTERED);
+		if (gui.framed())
+		{
+			drawFramedHeader(theme, x, y, w, h);
+			return;
+		}
+		ThemeProperties.QUEST_VIEW_HEADER.get().draw(x + 1, y + 1, w - 2, 14);
+		boolean docked = isDocked();
+		int titleWidth = w - (quest.hasRepeatCooldown() ? 76 : 52);
+		String label = theme.trimStringToWidth(title, Math.max(1, titleWidth));
+		theme.drawString(label, x + (docked ? 18 : w / 2), y + 4, ThemeProperties.QUEST_VIEW_TITLE.get(), docked ? 0 : Theme.CENTERED);
 		icon.draw(x + 2, y + 2, 12, 12);
 		borderColor.draw(x + 1, y + 15, w - 2, 1);
+		if (docked) borderColor.draw(x, y, 1, h);
+	}
+
+	private void drawFramedHeader(Theme theme, int x, int y, int w, int h)
+	{
+		ThemeProperties.QUEST_VIEW_HEADER.get().draw(x + 1, y + 1, w - 2, FRAMED_HEADER - 2);
+		ThemeProperties.CONTAINER_SLOT.get().draw(x + 8, y + 6, 25, 25);
+		icon.draw(x + 11, y + 9, 19, 19);
+		int controls = quest.hasRepeatCooldown() ? 50 : 35;
+		String name = theme.trimStringToWidth(title, Math.max(1, w - 40 - controls));
+		theme.drawString(name, x + 39, y + 9, ThemeProperties.QUEST_VIEW_TITLE.get(), 0);
+		boolean locked = gui.file.self == null || !quest.canStartTasks(gui.file.self);
+		int progress = gui.file.self == null ? 0 : quest.getRelativeProgress(gui.file.self);
+		String status = I18n.format(progress == 100 ? "ftbquests.theme.completed" : locked ? "ftbquests.theme.locked" : "ftbquests.theme.in_progress", progress);
+		Color4I accent = ThemeProperties.ACCENT_COLOR.get();
+		theme.drawString(theme.trimStringToWidth(status, w - 47), x + 39, y + 21,
+				locked && progress < 100 ? ThemeProperties.DISABLED_TEXT_COLOR.get() : accent, 0);
+		ThemeProperties.PROGRESS_TRACK.get().draw(x + 39, y + 32, w - 47, 2);
+		if (progress > 0) ThemeProperties.PROGRESS_FILL.get().draw(x + 39, y + 32, Math.max(1, (w - 47) * progress / 100), 2);
+		ThemeProperties.WIDGET_BORDER.get().draw(x + 1, y + FRAMED_HEADER - 1, w - 2, 1);
+		if (panelContent != null && panelContent.getContentHeight() > panelContent.height && h > FRAMED_HEADER + 4)
+		{
+			int track = h - FRAMED_HEADER - 4;
+			int content = panelContent.getContentHeight();
+			int thumb = Math.max(6, track * panelContent.height / content);
+			int offset = (int) ((track - thumb) * panelContent.getScrollY() / (content - panelContent.height));
+			accent.withAlpha(112).draw(x + w - 4, y + FRAMED_HEADER + 2 + offset, 1, thumb);
+		}
 	}
 
 	@Override

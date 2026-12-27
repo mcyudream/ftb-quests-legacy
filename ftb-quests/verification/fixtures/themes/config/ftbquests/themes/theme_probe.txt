@@ -1,0 +1,4 @@
+[*]
+theme_name: 铜窗样例
+theme_parent: themeprobe:violet
+accent: #D4A5EA

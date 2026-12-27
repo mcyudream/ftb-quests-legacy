@@ -25,7 +25,7 @@ public class AndSelector extends ThemeSelector
 		{
 			if (!selector.matches(object))
 			{
-				return true;
+				return false;
 			}
 		}
 

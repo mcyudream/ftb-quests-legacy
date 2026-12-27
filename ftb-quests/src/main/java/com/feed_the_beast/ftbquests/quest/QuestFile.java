@@ -4,6 +4,7 @@ import com.feed_the_beast.ftblib.FTBLibConfig;
 import com.feed_the_beast.ftblib.lib.config.ConfigGroup;
 import com.feed_the_beast.ftblib.lib.config.ConfigItemStack;
 import com.feed_the_beast.ftblib.lib.config.ConfigTimer;
+import com.feed_the_beast.ftbquests.quest.theme.BookThemeSettings;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.icon.IconAnimation;
 import com.feed_the_beast.ftblib.lib.io.DataIn;
@@ -80,6 +81,7 @@ public abstract class QuestFile extends QuestObject
 	public double gridScale;
 	public ProgressionMode progressionMode = ProgressionMode.LINEAR;
 	public boolean suppressRewardAutoclaim = false;
+	public BookThemeSettings bookTheme = BookThemeSettings.INHERIT;
 
 	public QuestFile()
 	{
@@ -423,6 +425,7 @@ public abstract class QuestFile extends QuestObject
 		super.writeData(nbt);
 		if (progressionMode != ProgressionMode.LINEAR) nbt.setString("progression_mode", progressionMode.getId());
 		if (suppressRewardAutoclaim) nbt.setBoolean("suppress_reward_autoclaim", true);
+		bookTheme.writeData(nbt);
 		nbt.setBoolean("default_reward_team", defaultRewardTeam);
 		nbt.setBoolean("default_consume_items", defaultTeamConsumeItems);
 		nbt.setString("default_autoclaim_rewards", defaultRewardAutoClaim.getId());
@@ -458,6 +461,7 @@ public abstract class QuestFile extends QuestObject
 		progressionMode = nbt.hasKey("progression_mode") ? ProgressionMode.NAME_MAP.get(nbt.getString("progression_mode")) : ProgressionMode.LINEAR;
 		if (progressionMode == ProgressionMode.DEFAULT) progressionMode = ProgressionMode.LINEAR;
 		suppressRewardAutoclaim = nbt.getBoolean("suppress_reward_autoclaim");
+		bookTheme = BookThemeSettings.readData(nbt);
 		defaultRewardTeam = nbt.getBoolean("default_reward_team");
 		defaultTeamConsumeItems = nbt.getBoolean("default_consume_items");
 		defaultRewardAutoClaim = RewardAutoClaim.NAME_MAP_NO_DEFAULT.get(nbt.getString("default_autoclaim_rewards"));
@@ -891,6 +895,7 @@ public abstract class QuestFile extends QuestObject
 		data.writeBoolean(disableGui);
 		data.writeString(folderName);
 		data.writeDouble(gridScale);
+		bookTheme.writeNetData(data);
 	}
 
 	@Override
@@ -911,6 +916,7 @@ public abstract class QuestFile extends QuestObject
 		disableGui = data.readBoolean();
 		folderName = data.readString();
 		gridScale = data.readDouble();
+		bookTheme = BookThemeSettings.readNetData(data);
 	}
 
 	public final void writeNetDataFull(DataOut data)

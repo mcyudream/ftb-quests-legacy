@@ -1,13 +1,17 @@
 package com.feed_the_beast.ftbquests.quest.theme;
 
+import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.quest.QuestObjectBase;
 import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperty;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * @author LatvianModder
@@ -16,6 +20,8 @@ public class QuestTheme
 {
 	public static QuestTheme instance;
 	public static QuestObjectBase currentObject;
+	private static final Pattern VARIABLE = Pattern.compile("\\{\\{([a-zA-Z0-9_.-]+)}}");
+	private static final int MAX_VALUE_LENGTH = 16384;
 
 	private static class QuestObjectPropertyKey
 	{
@@ -50,7 +56,9 @@ public class QuestTheme
 	public final List<SelectorProperties> selectors;
 	private final Map<QuestObjectPropertyKey, Object> cache;
 	private final Map<String, Object> defaultCache;
+	private final Set<String> invalidValues = new HashSet<>();
 	public SelectorProperties defaults;
+	SelectorProperties fallback;
 
 	public QuestTheme()
 	{
@@ -75,20 +83,14 @@ public class QuestTheme
 			return cachedValue;
 		}
 
-		String value = defaults.properties.get(property.name);
-
-		if (value != null)
+		T value = read(property, defaults.properties.get(property.name), defaults.properties);
+		if (value == null && fallback != null)
 		{
-			cachedValue = property.parse(replaceVariables(value, 0));
-
-			if (cachedValue != null)
-			{
-				defaultCache.put(property.name, cachedValue);
-				return cachedValue;
-			}
+			value = read(property, fallback.properties.get(property.name), fallback.properties);
 		}
-
-		throw new NullPointerException("Property " + property.name + " doesn't have a default value!");
+		if (value == null) throw new IllegalStateException("Theme property " + property.name + " needs a default value");
+		defaultCache.put(property.name, value);
+		return value;
 	}
 
 	@SuppressWarnings("unchecked")
@@ -120,17 +122,11 @@ public class QuestTheme
 			{
 				if (selectorProperties.selector.matches(o))
 				{
-					String value = selectorProperties.properties.get(property.name);
-
+					T value = read(property, selectorProperties.properties.get(property.name), defaults.properties);
 					if (value != null)
 					{
-						cachedValue = property.parse(replaceVariables(value, 0));
-
-						if (cachedValue != null)
-						{
-							cache.put(key, cachedValue);
-							return cachedValue;
-						}
+						cache.put(key, value);
+						return value;
 					}
 				}
 			}
@@ -139,23 +135,57 @@ public class QuestTheme
 		}
 		while (o != null);
 
-		return get(property);
+		T value = get(property);
+		cache.put(key, value);
+		return value;
 	}
 
 	public String replaceVariables(String value, int iteration)
 	{
-		if (iteration >= 30)
+		return replaceVariables(value, iteration, defaults.properties);
+	}
+
+	@Nullable
+	private <T> T read(ThemeProperty<T> property, @Nullable String raw, Map<String, String> variables)
+	{
+		if (raw == null) return null;
+		try
 		{
-			return value;
+			String value = replaceVariables(raw, 0, variables);
+			if (value.length() <= MAX_VALUE_LENGTH && !VARIABLE.matcher(value).find())
+			{
+				T parsed = property.parse(value);
+				if (parsed != null) return parsed;
+			}
 		}
-
-		String original = value;
-
-		for (String k : defaults.properties.keySet())
+		catch (IllegalArgumentException ignored)
 		{
-			value = value.replace("{{" + k + "}}", defaults.properties.get(k));
 		}
+		if (invalidValues.add(property.name)) FTBQuests.LOGGER.warn("Invalid FTB Quests theme value for {}", property.name);
+		return null;
+	}
 
-		return original.equals(value) ? value : replaceVariables(value, iteration + 1);
+	private static String replaceVariables(String value, int iteration, Map<String, String> variables)
+	{
+		for (int depth = iteration; depth < 30 && value.length() <= MAX_VALUE_LENGTH; depth++)
+		{
+			var matcher = VARIABLE.matcher(value);
+			if (!matcher.find()) return value;
+			StringBuilder expanded = new StringBuilder();
+			int end = 0;
+			do
+			{
+				String replacement = variables.getOrDefault(matcher.group(1), matcher.group());
+				if (expanded.length() + matcher.start() - end + replacement.length() > MAX_VALUE_LENGTH) return value;
+				expanded.append(value, end, matcher.start()).append(replacement);
+				end = matcher.end();
+			}
+			while (matcher.find());
+			expanded.append(value, end, value.length());
+			String next = expanded.toString();
+			if (value.equals(next)) return value;
+			value = next;
+		}
+		return value;
 	}
 }

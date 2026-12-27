@@ -98,6 +98,7 @@ public class ButtonExpandedChapter extends SimpleTextButton
 	@Override
 	public void addMouseOverText(List<String> list)
 	{
+		if (getGui().getTheme().getStringWidth(getTitle()) > width - 22) list.add(getTitle());
 		if (!(parent instanceof PanelChapterHover)) list.addAll(description);
 	}
 
@@ -105,17 +106,20 @@ public class ButtonExpandedChapter extends SimpleTextButton
 	public void drawBackground(Theme theme, int x, int y, int w, int h)
 	{
 		theme.drawGui(x, y, w, h, WidgetType.NORMAL);
-
-		if (isMouseOver())
+		if (chapter == treeGui.selectedChapter)
 		{
-			ThemeProperties.WIDGET_BACKGROUND.get().draw(x, y, w - 1, h);
+			ThemeProperties.CHAPTER_SELECTED.get(chapter).draw(x, y, w, h);
+		}
+		else if (isMouseOver())
+		{
+			ThemeProperties.HOVER_BUTTON.get(chapter).draw(x, y, w - 1, h);
 		}
 
 		if (parent.widgets.size() > 1)
 		{
 			if (parent.widgets.get(0) == this)
 			{
-				theme.drawButton(x, y, w, h, WidgetType.NORMAL);
+				if (chapter != treeGui.selectedChapter && !isMouseOver()) theme.drawButton(x, y, w, h, WidgetType.NORMAL);
 			}
 			else
 			{
@@ -142,18 +146,18 @@ public class ButtonExpandedChapter extends SimpleTextButton
 
 		int w2 = 20;
 
-		if (chapter.hasUnclaimedRewards(Minecraft.getMinecraft().player.getUniqueID(), treeGui.file.self, true))
+		if (Minecraft.getMinecraft().player != null && chapter.hasUnclaimedRewards(Minecraft.getMinecraft().player.getUniqueID(), treeGui.file.self, true))
 		{
 			GlStateManager.pushMatrix();
 			GlStateManager.translate(0F, 0F, 450F);
-			ThemeProperties.ALERT_ICON.get().draw(x + w2 - 7, y + 3, 6, 6);
+			ThemeProperties.ALERT_ICON.get(chapter).draw(x + w2 - 7, y + 3, 6, 6);
 			GlStateManager.popMatrix();
 		}
 		else if (chapter.isComplete(treeGui.file.self))
 		{
 			GlStateManager.pushMatrix();
 			GlStateManager.translate(0F, 0F, 450F);
-			ThemeProperties.CHECK_ICON.get().draw(x + w2 - 8, y + 2, 8, 8);
+			ThemeProperties.CHECK_ICON.get(chapter).draw(x + w2 - 8, y + 2, 8, 8);
 			GlStateManager.popMatrix();
 		}
 	}

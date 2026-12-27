@@ -408,7 +408,7 @@ public class ButtonQuest extends Button
 			GlStateManager.translate(-x - w / 2D, -y - h / 2D, 0);
 		}
         com.feed_the_beast.ftbquests.client.CanvasMedia.draw(quest.backgroundImage,x,y,w,h,255);
-		Color4I outlineColor = Color4I.WHITE.withAlpha(150);
+		Color4I outlineColor = ThemeProperties.QUEST_NODE_BORDER.get(quest);
 		Icon qicon = Icon.EMPTY;
 
 		boolean cantStart = !quest.canStartTasks(treeGui.file.self);
@@ -448,23 +448,26 @@ public class ButtonQuest extends Button
 		}
 		else
 		{
-			outlineColor = Color4I.GRAY;
+			outlineColor = ThemeProperties.QUEST_LOCKED_BORDER.get(quest);
 		}
 
 		QuestShape shape = QuestShape.get(quest.getShape());
+		boolean framed = treeGui.framed();
+		Color4I hoverColor = ThemeProperties.QUEST_HOVER_COLOR.get(quest);
 		if (hover > 0 && com.feed_the_beast.ftbquests.client.VisualConfig.glowOpacity > 0)
 		{
 			for (int spread = 4; spread > 0; spread--)
-				shape.outline.withColor(Color4I.WHITE.withAlpha((int)(hover * com.feed_the_beast.ftbquests.client.VisualConfig.glowOpacity / (spread * 3)))).draw(x - spread, y - spread, w + spread * 2, h + spread * 2);
+				shape.outline.withColor(hoverColor.withAlpha((int)(hover * com.feed_the_beast.ftbquests.client.VisualConfig.glowOpacity / (spread * 3)))).draw(x - spread, y - spread, w + spread * 2, h + spread * 2);
 		}
 
-		shape.shape.withColor(Color4I.DARK_GRAY).draw(x, y, w, h);
-		shape.background.withColor(Color4I.WHITE.withAlpha(150)).draw(x, y, w, h);
+		if (framed) shape.shape.withColor(Color4I.BLACK.withAlpha(76)).draw(x + 1, y + 2, w, h);
+		shape.shape.withColor(ThemeProperties.QUEST_NODE_FILL.get(quest)).draw(x, y, w, h);
+		shape.background.withColor(ThemeProperties.QUEST_NODE_INSET.get(quest)).draw(x, y, w, h);
 		shape.outline.withColor(outlineColor).draw(x, y, w, h);
 
 		if (!icon.isEmpty())
 		{
-			double s = w * 2D / 3D;
+			double s = w * (framed ? .59D : 2D / 3D);
 			GlStateManager.pushMatrix();
 			GlStateManager.translate(x + (w - s) / 2D, y + (h - s) / 2D, 0F);
 			GlStateManager.scale(s, s, 1D);
@@ -482,9 +485,11 @@ public class ButtonQuest extends Button
 		{
 			GlStateManager.pushMatrix();
 			GlStateManager.translate(0D, 0D, 500D);
-			Color4I col = Color4I.WHITE.withAlpha((int) (190D + Math.sin(System.nanoTime() / 1_000_000_000D * 3D) * 50D));
+			Color4I selected = ThemeProperties.QUEST_SELECTED_COLOR.get(quest);
+			Color4I col = framed ? selected : selected.withAlpha((int) (selected.alphai() * (0.745D + Math.sin(System.nanoTime() / 1_000_000_000D * 3D) * .196D)));
 			shape.outline.withColor(col).draw(x, y, w, h);
-			shape.background.withColor(col).draw(x, y, w, h);
+			if (framed && w >= 11) drawSelectionCorners(col, x - 2, y - 2, w + 4, h + 4);
+			else shape.background.withColor(col).draw(x, y, w, h);
 			GlStateManager.popMatrix();
 		}
 
@@ -492,7 +497,16 @@ public class ButtonQuest extends Button
 		{
 			GlStateManager.pushMatrix();
 			GlStateManager.translate(0D, 0D, 500D);
-			shape.shape.withColor(Color4I.BLACK.withAlpha(100)).draw(x, y, w, h);
+			shape.shape.withColor(ThemeProperties.QUEST_LOCKED_OVERLAY.get(quest)).draw(x, y, w, h);
+			if (w >= 13)
+			{
+				Icon lock = ThemeProperties.QUEST_LOCK_ICON.get(quest);
+				if (!lock.isEmpty())
+				{
+					ThemeProperties.CONTAINER_SLOT.get(quest).draw(x + w - 8, y + h - 8, 9, 9);
+					lock.draw(x + w - 7, y + h - 7, 7, 7);
+				}
+			}
 			GlStateManager.popMatrix();
 		}
 
@@ -500,7 +514,7 @@ public class ButtonQuest extends Button
 		{
 			GlStateManager.pushMatrix();
 			GlStateManager.translate(0D, 0D, 500D);
-			shape.shape.withColor(Color4I.WHITE.withAlpha(100)).draw(x, y, w, h);
+			shape.shape.withColor(hoverColor).draw(x, y, w, h);
 			GlStateManager.popMatrix();
 		}
 
@@ -514,6 +528,19 @@ public class ButtonQuest extends Button
 			GlStateManager.popMatrix();
 		}
 		GlStateManager.popMatrix();
+	}
+
+	private static void drawSelectionCorners(Color4I color, int x, int y, int w, int h)
+	{
+		int length = Math.min(5, w / 4);
+		for (int px : new int[]{x, x + w - 1})
+		{
+			for (int py : new int[]{y, y + h - 1})
+			{
+				color.draw(px == x ? x : px - length + 1, py, length, 1);
+				color.draw(px, py == y ? y : py - length + 1, 1, length);
+			}
+		}
 	}
 	private final com.feed_the_beast.ftbquests.client.Easing hoverAnimation = new com.feed_the_beast.ftbquests.client.Easing(0);
 }

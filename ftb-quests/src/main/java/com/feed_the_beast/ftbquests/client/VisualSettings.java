@@ -4,6 +4,8 @@ import com.feed_the_beast.ftblib.lib.config.ConfigGroup;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfig;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.gui.tree.GuiQuestTree;
+import com.feed_the_beast.ftbquests.quest.theme.ThemeLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.fml.common.Loader;
 import java.io.File;
@@ -34,15 +36,43 @@ public final class VisualSettings
         group.addBool("openAdvancementTasks", () -> VisualConfig.openAdvancementTasks, v -> VisualConfig.openAdvancementTasks=v, true);
         new GuiEditConfig(root, (config, sender) -> { save(); tree.openGui(); }).openGui();
     }
-    private static void save()
+    public static void selectTheme(String id)
+    {
+        if (ThemeLoader.isLocked()) return;
+        Configuration config = loadConfig();
+        config.get("visual", "theme", "").set(id);
+        config.save();
+        VisualConfig.theme = id;
+        ThemeLoader.applySelection();
+    }
+
+    public static void reloadThemes()
+    {
+        Configuration config = loadConfig();
+        VisualConfig.defaultTheme = config.get("visual", "defaultTheme", ThemeLoader.CLASSIC).getString();
+        VisualConfig.theme = config.get("visual", "theme", "").getString();
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.getTextureManager().onResourceManagerReload(mc.getResourceManager());
+        ShaderBackground.invalidate();
+        ThemeLoader.loadTheme(mc.getResourceManager());
+    }
+
+    private static Configuration loadConfig()
     {
         Configuration config = new Configuration(new File(Loader.instance().getConfigDir(), "ftbquests/client.cfg"));
         config.load();
+        return config;
+    }
+
+    private static void save()
+    {
+        Configuration config = loadConfig();
         try
         {
             for (var field : VisualConfig.class.getDeclaredFields())
             {
                 if (!Modifier.isPublic(field.getModifiers()) || !Modifier.isStatic(field.getModifiers())) continue;
+                if (field.getName().equals("theme") || field.getName().equals("defaultTheme")) continue;
                 if (field.getType() == boolean.class) config.get("visual", field.getName(), field.getBoolean(null)).set(field.getBoolean(null));
                 else if (field.getType() == int.class) config.get("visual", field.getName(), field.getInt(null)).set(field.getInt(null));
                 else if (field.getType() == String.class) config.get("visual", field.getName(), (String)field.get(null)).set((String)field.get(null));

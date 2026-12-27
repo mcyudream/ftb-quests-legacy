@@ -2,6 +2,7 @@ package com.feed_the_beast.ftbquests.texteditor;
 
 import com.feed_the_beast.ftblib.lib.gui.*;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
+import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatAllowedCharacters;
@@ -143,7 +144,10 @@ public final class MultilineTextBox extends Widget implements FocusableTextInput
     @Override public void draw(Theme theme, int x, int y, int w, int h)
     {
         theme.drawTextBox(x, y, w, h);
-        if (focused) GuiHelper.drawHollowRect(x, y, w, h, Color4I.rgb(0x63B8DA), false);
+        Color4I accent = ThemeProperties.ACCENT_COLOR.get();
+        Color4I selection = ThemeProperties.EDITOR_SELECTION_COLOR.get();
+        Color4I text = ThemeProperties.TEXT_COLOR.get();
+        if (focused) GuiHelper.drawHollowRect(x, y, w, h, accent, false);
         if (scrollDragging) updateScrollDrag();
         if (dragging)
         {
@@ -160,21 +164,21 @@ public final class MultilineTextBox extends Widget implements FocusableTextInput
             for (int at = row.start(); at < row.end();)
             {
                 int c = buffer.text().codePointAt(at), size = advance(c);
-                if (at >= selectionStart && at < selectionEnd) Color4I.rgb(0x315D7B).draw(x + 4 + pixel, lineY - 1, size, LINE_HEIGHT);
-                if (c != '\t') theme.drawString(new String(Character.toChars(c)), x + 4 + pixel, lineY, Color4I.WHITE, 0);
+                if (at >= selectionStart && at < selectionEnd) selection.draw(x + 4 + pixel, lineY - 1, size, LINE_HEIGHT);
+                if (c != '\t') theme.drawString(new String(Character.toChars(c)), x + 4 + pixel, lineY, text, 0);
                 pixel += size;
                 at += Character.charCount(c);
             }
-            if (row.end() >= selectionStart && row.end() < selectionEnd) Color4I.rgb(0x315D7B).draw(x + 4 + pixel, lineY - 1, 4, LINE_HEIGHT);
+            if (row.end() >= selectionStart && row.end() < selectionEnd) selection.draw(x + 4 + pixel, lineY - 1, 4, LINE_HEIGHT);
             if (focused && data.rowAt(buffer.cursor()) == index && Minecraft.getSystemTime() % 1000 < 600)
-                Color4I.WHITE.draw(x + 4 + data.xAt(buffer.cursor()), lineY - 1, 1, 11);
+                text.draw(x + 4 + data.xAt(buffer.cursor()), lineY - 1, 1, 11);
         }
         GuiHelper.popScissor(getScreen());
         if (maxScroll() > 0)
         {
-            Color4I.rgb(0x252B32).draw(x + w - 7, y + 2, 5, h - 4);
+            ThemeProperties.SCROLL_BAR_BACKGROUND.get().draw(x + w - 7, y + 2, 5, h - 4);
             int thumb = Math.max(8, (h - 4) * visibleRows() / data.rows.size());
-            Color4I.rgb(0x738797).draw(x + w - 7, y + 2 + (h - 4 - thumb) * topRow / maxScroll(), 5, thumb);
+            accent.draw(x + w - 7, y + 2 + (h - 4 - thumb) * topRow / maxScroll(), 5, thumb);
         }
     }
 

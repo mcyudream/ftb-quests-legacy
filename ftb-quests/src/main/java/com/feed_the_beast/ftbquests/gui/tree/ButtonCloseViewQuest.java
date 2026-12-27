@@ -28,4 +28,15 @@ public class ButtonCloseViewQuest extends SimpleTextButton
 	public void drawBackground(Theme theme, int x, int y, int w, int h)
 	{
 	}
+
+	@Override public void draw(Theme theme, int x, int y, int w, int h)
+	{
+		if (!((PanelViewQuest) parent).gui.framed())
+		{
+			super.draw(theme, x, y, w, h);
+			return;
+		}
+		theme.drawButton(x, y, w, h, getWidgetType());
+		icon.draw(x + 3, y + 3, 7, 7);
+	}
 }

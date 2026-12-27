@@ -1,0 +1,98 @@
+[*]
+theme_name: ftbquests.theme.observatory
+
+window: #0C1420
+navigation: #121F2D
+surface: #172638
+raised: #203449
+selection: #203F4D
+outline: #344D63
+ink: #E6EFF3
+muted: #9CADE0
+accent: #8DDAD7
+signal: #FFD089
+
+background: {{window}}
+book_layout: framed
+book_toolbar: {{surface}}; border={{outline}}; border_round_edges
+canvas_gradient_top: #0D1B2A
+canvas_gradient_bottom: #142B38
+canvas_grid_spacing: 13
+canvas_grid_style: lines
+canvas_grid_color: #345584A0
+navigation_background: {{navigation}}
+chapter_sidebar_width: 138
+chapter_row_height: 23
+chapter_header_height: 21
+chapter_header: {{surface}}
+chapter_progress_card: {{raised}}; border={{outline}}; border_round_edges
+chapter_row: #161F3140
+chapter_selected: {{selection}}; border={{outline}}; border_round_edges
+progress_track: {{window}}
+progress_fill: {{accent}}
+
+text_color: {{ink}}
+hover_text_color: {{signal}}
+disabled_text_color: {{muted}}
+accent_color: {{accent}}
+widget_border: {{outline}}
+widget_background: {{selection}}
+symbol_in: {{accent}}
+symbol_out: {{window}}
+button: {{surface}}; border={{outline}}; border_round_edges
+hover_button: {{selection}}; border={{accent}}; border_round_edges
+disabled_button: {{navigation}}; border={{outline}}; border_round_edges
+panel: {{surface}}; border={{outline}}
+context_menu: {{surface}}; border={{outline}}; border_round_edges
+scroll_bar_background: {{navigation}}
+scroll_bar: {{outline}}
+container_slot: {{navigation}}; border={{outline}}
+text_box: {{navigation}}; border={{outline}}
+editor_background: {{window}}
+editor_preview_background: {{surface}}
+editor_selection_color: {{selection}}
+
+quest_view_placement: right
+quest_view_width: 172
+quest_view_header: {{raised}}
+quest_view_background: {{panel}}
+quest_view_border: {{outline}}
+quest_view_title: {{ink}}
+quest_view_scrim: #76101926
+tasks_text_color: {{accent}}
+rewards_text_color: {{signal}}
+quest_node_fill: {{navigation}}
+quest_node_scale: 0.72
+quest_node_inset: {{raised}}
+quest_node_border: #6597B5
+quest_locked_border: #4B6478
+quest_locked_overlay: #42101E2B
+quest_selected_color: {{signal}}
+quest_hover_color: #4D84D6DB
+quest_started_color: {{accent}}
+quest_completed_color: #88D4AF
+dependency_line_style: elbow
+dependency_line_thickness: 0.19
+dependency_line_available_color: #BA619AB0
+dependency_line_locked_color: #A1456073
+dependency_line_requires_color: {{signal}}
+dependency_line_required_for_color: {{accent}}
+dependency_line_completed_color: #8ECCAE
+
+glyphs: ftbquests:textures/gui/themes/glyphs.png
+book_back_icon: {{glyphs}}; u0=0; u1=0.0625; color={{muted}}
+book_search_icon: {{glyphs}}; u0=0.0625; u1=0.125; color={{muted}}
+book_theme_icon: {{glyphs}}; u0=0.125; u1=0.1875; color={{accent}}
+settings_icon: {{glyphs}}; u0=0.1875; u1=0.25; color={{muted}}
+support_icon: {{glyphs}}; u0=0.25; u1=0.3125; color={{muted}}
+zoom_out_icon: {{glyphs}}; u0=0.3125; u1=0.375; color={{muted}}
+zoom_fit_icon: {{glyphs}}; u0=0.375; u1=0.4375; color={{muted}}
+zoom_in_icon: {{glyphs}}; u0=0.4375; u1=0.5; color={{muted}}
+collect_rewards_icon: {{glyphs}}; u0=0.5; u1=0.5625; color={{signal}}
+check_icon: {{glyphs}}; u0=0.5625; u1=0.625; color={{accent}}
+alert_icon: {{glyphs}}; u0=0.625; u1=0.6875; color={{signal}}
+quest_lock_icon: {{glyphs}}; u0=0.6875; u1=0.75; color={{muted}}
+close_icon: {{glyphs}}; u0=0.75; u1=0.8125; color={{muted}}
+reload_icon: {{glyphs}}; u0=0.8125; u1=0.875; color={{muted}}
+pin_icon_off: {{glyphs}}; u0=0.875; u1=0.9375; color={{muted}}
+pin_icon_on: {{glyphs}}; u0=0.875; u1=0.9375; color={{signal}}

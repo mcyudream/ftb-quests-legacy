@@ -28,7 +28,7 @@ public class DoubleProperty extends ThemeProperty<Double>
 		try
 		{
 			double i = Double.parseDouble(string);
-			return MathHelper.clamp(i, min, max);
+			return Double.isFinite(i) ? MathHelper.clamp(i, min, max) : null;
 		}
 		catch (Exception ignored)
 		{

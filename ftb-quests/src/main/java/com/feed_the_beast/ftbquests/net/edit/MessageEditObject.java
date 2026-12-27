@@ -91,6 +91,8 @@ public class MessageEditObject extends MessageToServer
 		NBTTagCompound before = com.feed_the_beast.ftbquests.util.EditHistory.snapshot(object);
 		try
 		{
+			// Theme settings have their own edit request and may have changed while the root editor was open.
+			if (object == file) file.bookTheme.writeData(nbt);
 			object.readDataPreservingUnknown(nbt);
 			file.validateChapterGroups();
 			if (object instanceof com.feed_the_beast.ftbquests.quest.Quest && !((com.feed_the_beast.ftbquests.quest.Quest)object).verifyDependencies(false))

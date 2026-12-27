@@ -1,14 +1,15 @@
 package com.feed_the_beast.ftbquests.texteditor;
 
 import com.feed_the_beast.ftblib.lib.gui.*;
-import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.client.*;
+import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
 import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
 import com.feed_the_beast.ftbquests.net.edit.MessagePasteImage;
 import com.feed_the_beast.ftbquests.quest.Quest;
+import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 import com.feed_the_beast.ftbquests.util.QuestAssets;
 import com.feed_the_beast.ftbquests.util.PonderTarget;
 import com.google.gson.*;
@@ -47,7 +48,7 @@ public final class GuiQuestTextEditor extends GuiBase
         preview = new Panel(this) {
             @Override public void addWidgets() {
                 if (!title.getText().isEmpty()) add(new TextField(this).setMaxWidth(width).setText(FTBQuestsClient.addI18nAndColors(title.getText())));
-                if (!subtitle.getText().isEmpty()) add(new TextField(this).setMaxWidth(width).setColor(Color4I.GRAY).setText(FTBQuestsClient.addI18nAndColors(subtitle.getText())));
+                if (!subtitle.getText().isEmpty()) add(new TextField(this).setMaxWidth(width).setColor(ThemeProperties.DISABLED_TEXT_COLOR.get()).setText(FTBQuestsClient.addI18nAndColors(subtitle.getText())));
                 DescriptionComponents.addPreview(this, draftLines().stream().map(line -> DescriptionDocument.markdownObject(line) != null ? line : FTBQuestsClient.addI18nAndColors(line)).toArray(String[]::new));
             }
             @Override public void alignWidgets() {
@@ -63,7 +64,7 @@ public final class GuiQuestTextEditor extends GuiBase
                     previewScroll.setValue((int)getScrollY());
                 }
             }
-            @Override public void drawBackground(Theme theme, int x, int y, int w, int h) { Color4I.rgb(0x171E26).draw(x, y, w, h); }
+            @Override public void drawBackground(Theme theme, int x, int y, int w, int h) { ThemeProperties.EDITOR_PREVIEW_BACKGROUND.get().draw(x, y, w, h); }
             @Override public boolean mousePressed(MouseButton button) { return isMouseOver(); }
         };
         previewScroll = new PanelScrollBar(this, preview);
@@ -298,15 +299,17 @@ public final class GuiQuestTextEditor extends GuiBase
         openContextMenu(entries);
     }
     @Override public boolean handleClick(String scheme, String path) { return false; }
+    @Override public Theme getTheme() { return FTBQuestsTheme.INSTANCE; }
     @Override public void drawBackground(Theme theme, int x, int y, int w, int h)
     {
-        Color4I.rgb(0x10171F).draw(x, y, w, h);
-        theme.drawString(tr("title") + (isDirty() ? " *" : ""), x + 8, y + 8, Color4I.WHITE, Theme.SHADOW);
-        theme.drawString(I18n.format("ftbquests.title"), x + 8, y + 31, Color4I.GRAY, 0);
-        theme.drawString(I18n.format("ftbquests.quest.subtitle"), x + 8, y + 53, Color4I.GRAY, 0);
-        theme.drawString(tr(width < 460 && previewOnly ? "preview" : "source"), x + 8, y + bodyY - 11, Color4I.GRAY, 0);
-        if (width >= 460) theme.drawString(tr("preview"), x + preview.posX, y + bodyY - 11, Color4I.GRAY, 0);
+        ThemeProperties.EDITOR_BACKGROUND.get().draw(x, y, w, h);
+        var muted = ThemeProperties.DISABLED_TEXT_COLOR.get();
+        theme.drawString(tr("title") + (isDirty() ? " *" : ""), x + 8, y + 8, Theme.SHADOW);
+        theme.drawString(I18n.format("ftbquests.title"), x + 8, y + 31, muted, 0);
+        theme.drawString(I18n.format("ftbquests.quest.subtitle"), x + 8, y + 53, muted, 0);
+        theme.drawString(tr(width < 460 && previewOnly ? "preview" : "source"), x + 8, y + bodyY - 11, muted, 0);
+        if (width >= 460) theme.drawString(tr("preview"), x + preview.posX, y + bodyY - 11, muted, 0);
         String footer = status.isEmpty() ? tr("shortcuts") : status;
-        theme.drawString(theme.trimStringToWidth(footer, Math.max(30, width - 178)), x + 8, y + height - 21, Color4I.rgb(0xA8C7D9), 0);
+        theme.drawString(theme.trimStringToWidth(footer, Math.max(30, width - 178)), x + 8, y + height - 21, ThemeProperties.ACCENT_COLOR.get(), 0);
     }
 }

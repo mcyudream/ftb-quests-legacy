@@ -114,6 +114,18 @@ public class PanelQuests extends Panel
 		setScrollY((y - questMinY) / dy * treeGui.scrollHeight - height / 2D);
 	}
 
+	void reveal(Quest quest)
+	{
+		for (Widget widget : widgets)
+		{
+			if (!(widget instanceof ButtonQuest button) || button.quest != quest) continue;
+			double x = button.posX - getScrollX();
+			double y = button.posY - getScrollY();
+			if (x < 5 || y < 5 || x + button.width > width - 5 || y + button.height > height - 5) scrollTo(quest.x, quest.y);
+			return;
+		}
+	}
+
 	public void resetScroll()
 	{
 		alignWidgets();
@@ -217,6 +229,13 @@ public class PanelQuests extends Panel
 	@Override
 	public void alignWidgets()
 	{
+		int top = treeGui.canvasTop();
+		int left = treeGui.canvasLeft();
+		int nextWidth = treeGui.canvasEnd() - left;
+		int nextHeight = treeGui.canvasBottom() - top;
+		boolean resized = width > 0 && height > 0 && (width != nextWidth || height != nextHeight);
+		if (resized) updateCenter();
+		setPosAndSize(left, top, nextWidth, nextHeight);
 		if (treeGui.selectedChapter == null)
 		{
 			return;
@@ -260,10 +279,12 @@ public class PanelQuests extends Panel
 
 			double x = (qx - questMinX - qw / 2D) * (bs + bp) + bp / 2D + bp * (qw - 1D) / 2D;
 			double y = (qy - questMinY - qh / 2D) * (bs + bp) + bp / 2D + bp * (qh - 1D) / 2D;
-			w.setPosAndSize((int) x, (int) y, (int) (bs * qw), (int) (bs * qh));
+			double scale = w instanceof ButtonQuest button ? ThemeProperties.QUEST_NODE_SCALE.get(button.quest) : 1D;
+			w.setPosAndSize((int) (x + bs * qw * (1 - scale) / 2), (int) (y + bs * qh * (1 - scale) / 2),
+					(int) (bs * qw * scale), (int) (bs * qh * scale));
 		}
 
-		setPosAndSize(20, 1, treeGui.width - 40, treeGui.height - 2);
+		if (resized) scrollTo(centerQuestX, centerQuestY);
 	}
 
 	@Override
@@ -273,6 +294,7 @@ public class PanelQuests extends Panel
 		{
 			return;
 		}
+		drawMapArtwork(x, y);
 
 		for (Widget widget : widgets)
 		{
@@ -280,6 +302,13 @@ public class PanelQuests extends Panel
 			{
 				widget.draw(theme, widget.getX(), widget.getY(), widget.width, widget.height);
 			}
+		}
+
+		String style = ThemeProperties.DEPENDENCY_LINE_STYLE.get(treeGui.selectedChapter);
+		if (style.equalsIgnoreCase("thin") || style.equalsIgnoreCase("elbow"))
+		{
+			drawThinLinks(style.equalsIgnoreCase("elbow"));
+			return;
 		}
 
 		GlStateManager.color(1F, 1F, 1F, 1F);
@@ -303,6 +332,13 @@ public class PanelQuests extends Panel
 		double mu = (mt * ThemeProperties.DEPENDENCY_LINE_UNSELECTED_SPEED.get(treeGui.selectedChapter)) % 1D;
 		double ms = (mt * ThemeProperties.DEPENDENCY_LINE_SELECTED_SPEED.get(treeGui.selectedChapter)) % 1D;
 		double s = treeGui.getZoom() * ThemeProperties.DEPENDENCY_LINE_THICKNESS.get(treeGui.selectedChapter) / 4D * 3D;
+		if (s <= 0)
+		{
+			GlStateManager.shadeModel(GL11.GL_FLAT);
+			return;
+		}
+		Color4I availableColor = ThemeProperties.DEPENDENCY_LINE_AVAILABLE_COLOR.get(treeGui.selectedChapter);
+		Color4I lockedColor = ThemeProperties.DEPENDENCY_LINE_LOCKED_COLOR.get(treeGui.selectedChapter);
 
 		for (Widget widget : widgets)
 		{
@@ -341,11 +377,12 @@ public class PanelQuests extends Panel
 				}
 				else
 				{
-					Color4I c = Color4I.hsb(button.quest.id / 1000F, 0.2F, unavailable ? 0.3F : 0.8F);
+					Color4I c = unavailable ? lockedColor : availableColor;
+					if (c.alphai() == 0) c = Color4I.hsb(button.quest.id / 1000F, 0.2F, unavailable ? 0.3F : 0.8F).withAlpha(180);
 					r = c.redi();
 					g = c.greeni();
 					b = c.bluei();
-					a = 180;
+					a = c.alphai();
 				}
 
 				double sx = widget.getX() + widget.width / 2D;
@@ -430,6 +467,85 @@ public class PanelQuests extends Panel
 		GlStateManager.color(1F, 1F, 1F, 1F);
 	}
 
+	private void drawMapArtwork(int x, int y)
+	{
+		var chapter = treeGui.selectedChapter;
+		Icon icon = ThemeProperties.CANVAS_MAP.get(chapter);
+		if (icon.isEmpty()) return;
+		double unit = treeGui.getQuestButtonSize() + treeGui.getQuestButtonSpacing();
+		int w = Math.max(1, (int) Math.round(ThemeProperties.CANVAS_MAP_WIDTH.get(chapter) * unit));
+		int h = Math.max(1, (int) Math.round(ThemeProperties.CANVAS_MAP_HEIGHT.get(chapter) * unit));
+		int left = x + (int) Math.round((ThemeProperties.CANVAS_MAP_X.get(chapter) - questMinX) * unit) - w / 2;
+		int top = y + (int) Math.round((ThemeProperties.CANVAS_MAP_Y.get(chapter) - questMinY) * unit) - h / 2;
+		int viewportX = treeGui.getX() + posX;
+		int viewportY = treeGui.getY() + posY;
+		if (left + w <= viewportX || left >= viewportX + width || top + h <= viewportY || top >= viewportY + height) return;
+		icon.draw(left, top, w, h);
+	}
+
+	private void drawThinLinks(boolean elbow)
+	{
+		ChapterThemeLinkColors colors = new ChapterThemeLinkColors(
+				ThemeProperties.DEPENDENCY_LINE_AVAILABLE_COLOR.get(treeGui.selectedChapter),
+				ThemeProperties.DEPENDENCY_LINE_LOCKED_COLOR.get(treeGui.selectedChapter),
+				ThemeProperties.DEPENDENCY_LINE_COMPLETED_COLOR.get(treeGui.selectedChapter),
+				ThemeProperties.DEPENDENCY_LINE_REQUIRES_COLOR.get(treeGui.selectedChapter),
+				ThemeProperties.DEPENDENCY_LINE_REQUIRED_FOR_COLOR.get(treeGui.selectedChapter));
+		double width = treeGui.getZoom() * ThemeProperties.DEPENDENCY_LINE_THICKNESS.get(treeGui.selectedChapter) * .2D;
+		if (width <= 0) return;
+		Quest selected = treeGui.getViewedQuest();
+		Tessellator tessellator = Tessellator.getInstance();
+		BufferBuilder buffer = tessellator.getBuffer();
+		GuiHelper.setupDrawing();
+		GlStateManager.disableAlpha();
+		GlStateManager.disableTexture2D();
+		buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+		for (boolean highlighted : new boolean[]{false, true})
+		{
+			for (Widget widget : widgets)
+			{
+				if (!(widget instanceof ButtonQuest source) || source.quest.hideDependencyLines) continue;
+				boolean locked = treeGui.file.self == null || !source.quest.canStartTasks(treeGui.file.self);
+				Color4I normal = locked ? colors.locked() : source.quest.isComplete(treeGui.file.self) ? colors.complete() : colors.available();
+				for (ButtonQuest target : source.getDependencies())
+				{
+					boolean incident = source.quest == selected || target.quest == selected;
+					if (highlighted != incident || !source.quest.drawsDependencyLine(target.quest.id, incident, treeGui.file.canEdit())) continue;
+					Color4I color = !incident ? normal : source.quest == selected ? colors.requires() : colors.requiredFor();
+					if (color.alphai() == 0) continue;
+					double x0 = source.getX() + source.width / 2D, y0 = source.getY() + source.height / 2D;
+					double x1 = target.getX() + target.width / 2D, y1 = target.getY() + target.height / 2D;
+					double half = width * (incident ? 1.45 : 1);
+					if (elbow && Math.abs(x1 - x0) > 16 && Math.abs(y1 - y0) > 2)
+					{
+						double middle = (x0 + x1) * .5;
+						double bend = Math.copySign(Math.min(5, Math.abs(y1 - y0) / 2), x1 - x0);
+						line(buffer, x0, y0, middle - bend, y0, half, color);
+						line(buffer, middle - bend, y0, middle + bend, y1, half, color);
+						line(buffer, middle + bend, y1, x1, y1, half, color);
+					}
+					else line(buffer, x0, y0, x1, y1, half, color);
+				}
+			}
+		}
+		tessellator.draw();
+		GlStateManager.enableTexture2D();
+	}
+
+	private record ChapterThemeLinkColors(Color4I available, Color4I locked, Color4I complete, Color4I requires, Color4I requiredFor) {}
+
+	private static void line(BufferBuilder buffer, double x0, double y0, double x1, double y1, double halfWidth, Color4I color)
+	{
+		double length = Math.hypot(x1 - x0, y1 - y0);
+		if (length < .01) return;
+		double dx = -(y1 - y0) * halfWidth / length, dy = (x1 - x0) * halfWidth / length;
+		int r = color.redi(), g = color.greeni(), b = color.bluei(), a = color.alphai();
+		buffer.pos(x0 - dx, y0 - dy, 0).color(r, g, b, a).endVertex();
+		buffer.pos(x0 + dx, y0 + dy, 0).color(r, g, b, a).endVertex();
+		buffer.pos(x1 + dx, y1 + dy, 0).color(r, g, b, a).endVertex();
+		buffer.pos(x1 - dx, y1 - dy, 0).color(r, g, b, a).endVertex();
+	}
+
 	@Override
 	public void draw(Theme theme, int x, int y, int w, int h)
 	{
@@ -448,8 +564,6 @@ public class PanelQuests extends Panel
 
 			double qx = (treeGui.getMouseX() - px) / treeGui.scrollWidth * dx + questMinX;
 			double qy = (treeGui.getMouseY() - py) / treeGui.scrollHeight * dy + questMinY;
-			centerQuestX = (treeGui.width / 2D - px) / treeGui.scrollWidth * dx + questMinX;
-			centerQuestY = (treeGui.height / 2D - py) / treeGui.scrollHeight * dy + questMinY;
 
 			if (isShiftKeyDown())
 			{
@@ -589,13 +703,14 @@ public class PanelQuests extends Panel
 			return true;
 		}
 
-		if (!treeGui.viewQuestPanel.hidePanel && treeGui.getViewedQuest() != null)
+		boolean docked = treeGui.framed() && treeGui.viewQuestPanel.dockWidth() > 0;
+		if (!docked && !treeGui.viewQuestPanel.hidePanel && treeGui.getViewedQuest() != null)
 		{
 			treeGui.closeQuest();
 			return true;
 		}
 
-		if (button.isLeft() && isMouseOver() && (treeGui.viewQuestPanel.hidePanel || treeGui.getViewedQuest() == null))
+		if (button.isLeft() && isMouseOver())
 		{
 			treeGui.prevMouseX = getMouseX();
 			treeGui.prevMouseY = getMouseY();
@@ -686,7 +801,7 @@ public class PanelQuests extends Panel
 	@Override
 	public boolean scrollPanel(int scroll)
 	{
-		if (treeGui.selectedChapter != null && treeGui.getViewedQuest() == null && isMouseOver())
+		if (treeGui.selectedChapter != null && isMouseOver() && (treeGui.getViewedQuest() == null || treeGui.viewQuestPanel.dockWidth() > 0))
 		{
 			treeGui.addZoom(scroll);
 			return true;

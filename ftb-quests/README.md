@@ -6,11 +6,11 @@ Minecraft **1.12.2** · **正式 Cleanroom 0.4.0** · **Java 25**
 
 ## 安装
 
-客户端和服务端都将 FTB Quests 更新到 modern.24，并移走旧版同 Mod ID 的 JAR。已有相同版本的依赖保留一份。[更新说明](../docs/releases/1202.10.0-modern.24.md)
+客户端和服务端都将 FTB Quests 更新到 modern.25，并移走旧版同 Mod ID 的 JAR。已有相同版本的依赖保留一份。[更新说明](../docs/releases/1202.10.0-modern.25.md)
 
 | 文件 | 用途 |
 | --- | --- |
-| `FTBQuests-1202.10.0-modern.24.jar` | 任务系统 |
+| `FTBQuests-1202.10.0-modern.25.jar` | 任务系统 |
 | `FTB-Library-NovaEng-5.5.4-modern.9.jar` | 必装前置 |
 | `FTB-Utilities-NovaEng-5.5.1-modern.3.jar` | 配套团队、权限及工具 |
 | `ItemFilters-1.0.4.2.jar` | 必装前置；已有相同版本时保留一份 |
@@ -19,6 +19,11 @@ Minecraft **1.12.2** · **正式 Cleanroom 0.4.0** · **Java 25**
 专用服务器若没有其他模组提供正式 CR 0.4.0 的 Kirino 客户端类隔离修复，另安装 [Release](https://github.com/mcyudream/ftb-quests-legacy/releases/latest) 中的 `Cleanroom-0.4.0-Server-Compatibility-1.0.0.jar`。客户端无需此补丁；本仓库 Ponder 已提供同项修复，安装 Ponder 的服务器也无需重复加入独立补丁。
 
 CraftTweaker、Ponder 和视频后端均为可选依赖。验收用的 `ftbquests-acceptance.jar` 不属于安装包。不要把 `-sources.jar` 或 `-mcp.jar` 放进 mods。
+
+### modern.25 任务书主题
+
+- 从调色板入口切换经典、深空观测台、山野手记和云港图册。宽侧栏支持缩进和折叠子章节，图标侧栏通过悬浮菜单进入子章节。
+- 编辑模式可为任务书指定并锁定默认主题。整合包可以从配置目录或资源包分发自定义主题，定制画布、章节、节点、连线及详情。[主题配置指南](docs/THEMES.md)
 
 ### modern.17 原框中文输入与保存修复（历史）
 

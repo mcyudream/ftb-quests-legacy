@@ -28,5 +28,6 @@ public class FTBQuestsEditNetHandler
 		EDIT.register(new MessageBulkEdit());
 		EDIT.register(new MessageEditPayload());
         EDIT.register(new MessageMediaUpload());
+		EDIT.register(new MessageEditBookTheme());
 	}
 }

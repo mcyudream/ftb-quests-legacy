@@ -6,6 +6,10 @@ import net.minecraftforge.common.config.Config;
 @Config(modid = FTBQuests.MOD_ID, name = "ftbquests/client", category = "visual")
 public final class VisualConfig
 {
+    @Config.Comment("Default FTB Quests theme for this instance, as namespace:id")
+    public static String defaultTheme = "ftbquests:classic";
+    @Config.Comment("Personal FTB Quests theme. Leave empty to follow defaultTheme.")
+    public static String theme = "";
     public static boolean questHoverAnimation = true;
     public static boolean navigationHoverAnimation = true;
     public static boolean detailPanelAnimation = true;

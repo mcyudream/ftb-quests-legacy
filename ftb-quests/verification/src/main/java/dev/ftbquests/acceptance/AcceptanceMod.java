@@ -27,6 +27,7 @@ public final class AcceptanceMod
             else if (Boolean.getBoolean("ftbquests.acceptance.focus")) AcceptanceEditorFocus.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.input")) AcceptanceInput.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.animation")) AcceptanceAnimation.install();
+            else if (Boolean.getBoolean("ftbquests.acceptance.themes")) AcceptanceThemes.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.creation")) AcceptanceCreation.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.douyin")) AcceptanceDouyin.install();
             else if (Boolean.getBoolean("ftbquests.acceptance.localization")) AcceptanceLocalization.install();
